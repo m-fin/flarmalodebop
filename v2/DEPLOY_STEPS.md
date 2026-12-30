@@ -1,4 +1,4 @@
-# Flarmalodebop v2 — deploy with dashboard clicks only
+# Flarmo v2 — deploy with dashboard clicks only
 
 Project: **https://bpovuwrgvfzdeihpnssv.supabase.co** (ref `bpovuwrgvfzdeihpnssv`)
 Files on the box:

@@ -15,7 +15,7 @@ export async function addMeetupToDeviceCalendar(meetup: Meetup): Promise<void> {
     startDate,
     endDate,
     location: meetup.spot,
-    notes: meetup.ride ? `Ride: ${meetup.ride}` : 'Confirmed in Flarmalodebop',
+    notes: meetup.ride ? `Ride: ${meetup.ride}` : 'Confirmed in Flarmo',
   };
   try {
     const calendar = getDefaultCalendarSync();

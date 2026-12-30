@@ -1,6 +1,6 @@
-# Flarmalodebop ♫
+# Flarmo ♫
 
-A private messenger for exactly two people. Warm musical theme, live text, photos, voice notes, reactions, replies, edits, search, and read receipts. It runs as a web app you can install on an iPhone home screen, and as an Expo app you can open in Expo Go today and ship to TestFlight when an Apple Developer account is ready.
+A private messenger for exactly two people. The product name is Flarmo. This GitHub repo, the iOS bundle id `app.flarmalodebop.ios`, and the Expo slug stay `flarmalodebop` so existing URLs and installs keep working. Warm musical theme, live text, photos, voice notes, reactions, replies, edits, search, and read receipts. It runs as a web app you can install on an iPhone home screen, and as an Expo app you can open in Expo Go today and ship to TestFlight when an Apple Developer account is ready.
 
 The sample shots below are fixture threads used to build the UI, not a real conversation.
 

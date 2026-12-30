@@ -1,4 +1,4 @@
-// Flarmalodebop native push — Supabase Edge Function "expo-push".
+// Flarmo native push — Supabase Edge Function "expo-push".
 // Triggered by a Database Webhook on INSERT into public.messages.
 // No schema change: Expo tokens are rows in public.push_subscriptions
 //   endpoint = ExponentPushToken[...]
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify(tokens.map((token) => ({
         to: token.token,
-        title: sender?.display ?? "Flarmalodebop",
+        title: sender?.display ?? "Flarmo",
         body,
         sound: "default",
         priority: "high",

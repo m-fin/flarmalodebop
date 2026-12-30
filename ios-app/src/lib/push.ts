@@ -49,7 +49,7 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
       ok: false,
       message:
         status === 'denied'
-          ? 'Turn them back on in iPhone Settings → Notifications → Flarmalodebop.'
+          ? 'Turn them back on in iPhone Settings → Notifications → Flarmo.'
           : 'Notifications stay off until you allow them.',
     };
   }

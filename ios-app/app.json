@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Flarmalodebop",
+    "name": "Flarmo",
     "slug": "flarmalodebop",
     "scheme": "flarmalodebop",
     "version": "1.0.0",
@@ -14,13 +14,14 @@
       "supportsTablet": false,
       "icon": "./assets/icon.png",
       "infoPlist": {
+        "CFBundleDisplayName": "Flarmo",
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
-        "NSCameraUsageDescription": "Flarmalodebop uses the camera so you can take a picture to send.",
-        "NSPhotoLibraryUsageDescription": "Flarmalodebop uses your photos so you can send a picture.",
-        "NSMicrophoneUsageDescription": "Flarmalodebop uses the microphone so you can send voice notes.",
-        "NSCalendarsUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
-        "NSCalendarsWriteOnlyAccessUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar."
+        "NSCameraUsageDescription": "Flarmo uses the camera so you can take a picture to send.",
+        "NSPhotoLibraryUsageDescription": "Flarmo uses your photos so you can send a picture.",
+        "NSMicrophoneUsageDescription": "Flarmo uses the microphone so you can send voice notes.",
+        "NSCalendarsUsageDescription": "Flarmo adds a confirmed restaurant meetup to your calendar.",
+        "NSCalendarsWriteOnlyAccessUsageDescription": "Flarmo adds a confirmed restaurant meetup to your calendar."
       },
       "entitlements": {
         "com.apple.security.application-groups": ["group.app.flarmalodebop.ios"]
@@ -57,15 +58,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Flarmalodebop uses your photos so you can send a picture.",
-          "cameraPermission": "Flarmalodebop uses the camera so you can take a picture to send.",
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes."
+          "photosPermission": "Flarmo uses your photos so you can send a picture.",
+          "cameraPermission": "Flarmo uses the camera so you can take a picture to send.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes.",
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
         }
@@ -80,8 +81,8 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
-          "writeOnlyCalendarPermission": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
+          "calendarPermission": "Flarmo adds a confirmed restaurant meetup to your calendar.",
+          "writeOnlyCalendarPermission": "Flarmo adds a confirmed restaurant meetup to your calendar.",
           "remindersPermission": false,
           "writeOnlyAccess": true
         }

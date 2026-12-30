@@ -21,7 +21,7 @@ async function loadPair(userId: string): Promise<{ me: Profile; other: Profile }
   const profiles = (data ?? []).map((row) => asProfile(row as Record<string, unknown>));
   const me = profiles.find((profile) => profile.id === userId);
   const other = profiles.find((profile) => profile.id !== userId);
-  if (!me || !other) return 'This account isn’t part of Flarmalodebop.';
+  if (!me || !other) return 'This account isn’t part of Flarmo.';
   return { me, other };
 }
 

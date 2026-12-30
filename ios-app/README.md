@@ -1,4 +1,4 @@
-# Flarmalodebop for iPhone
+# Flarmo for iPhone
 
 Expo SDK 58 app (TypeScript, expo-router) for the same two people as the web app in `v2/`. Sign-in maps `frog` / `hailey` to `frog@flarmalodebop.app` and `hailey@flarmalodebop.app`. Chat uses the private realtime topic `flarm:room` (message changes, reactions, presence, typing), `mark_read` / `heartbeat`, and signed URLs for the private `media` bucket.
 
@@ -24,7 +24,7 @@ The publishable Supabase key in `src/lib/config.ts` is the same public key as `v
 
 Native push tokens are saved on `push_subscriptions` and delivered by `v2/supabase/functions/expo-push`. See that function’s README and `TESTFLIGHT.md` for the webhook and the TestFlight upload once the Apple Developer account is approved.
 
-App name **Flarmalodebop**, bundle id **app.flarmalodebop.ios**. Production build:
+App name **Flarmo**, bundle id **app.flarmalodebop.ios**. Production build:
 
 ```bash
 npx eas-cli@latest build -p ios --profile production

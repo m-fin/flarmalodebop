@@ -45,7 +45,7 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[styles.card, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
         <Image source={require('../../assets/icon.png')} style={styles.icon} accessibilityIgnoresInvertColors />
-        <Text style={styles.logo}>Flarmalodebop</Text>
+        <Text style={styles.logo}>Flarmo</Text>
         <Text style={[styles.tag, { color: theme.muted }]}>a tiny private place for two ♪</Text>
         <View style={styles.who}>
           {(Object.keys(MEMBERS) as Username[]).map((name) => {

@@ -1,9 +1,9 @@
-export const PRIVACY_UPDATED = 'November 27, 2026';
+export const PRIVACY_UPDATED = 'December 30, 2026';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Who we are',
-    body: 'Flarmalodebop is a private messenger for exactly two people. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmalodebop.',
+    body: 'Flarmo is a private messenger for exactly two people. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmalodebop.',
   },
   {
     title: 'What the app stores',
@@ -23,6 +23,6 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: 'Children',
-    body: 'Flarmalodebop is not directed at children under 13, and you should not make an account for a child.',
+    body: 'Flarmo is not directed at children under 13, and you should not make an account for a child.',
   },
 ];
