@@ -1,4 +1,4 @@
-# Flarmalodebop ♫
+# Flarmo ♫
 
 A private messenger for exactly two people. Warm musical theme, live text, photos, voice notes, reactions, replies, edits, search, and read receipts. It runs as a web app you can install on an iPhone home screen, and as an Expo app you can open in Expo Go today and ship to TestFlight when an Apple Developer account is ready.
 
@@ -37,7 +37,7 @@ cd v2/public
 python3 -m http.server 8793 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:8793 . To install it on an iPhone, serve that folder over HTTPS (Vercel is the path in [`v2/DEPLOY_STEPS.md`](v2/DEPLOY_STEPS.md)), then in Safari use Share → Add to Home Screen. The manifest, 192 and 512 icons, maskable icon, and service worker are what make it installable. Push notifications on iOS need 16.4 or newer and the home-screen icon, plus the optional `push` edge function.
+Open http://127.0.0.1:8793 . Local iPhone steps, with no public tunnel, are in [`IPHONE-LOCAL.md`](IPHONE-LOCAL.md). To install the web app on an iPhone Home Screen, the page still needs HTTPS on a host you already control, then in Safari use Share → Add to Home Screen. The manifest, 192 and 512 icons, maskable icon, and service worker are what make it installable. Push notifications on iOS need 16.4 or newer and the home-screen icon, plus the optional `push` edge function.
 
 There is also an older Node server in the repo root (`server.js`, SQLite, no Supabase). `npm install` then `node setup.js` and `./run.sh`. New installs should use `v2/`.
 

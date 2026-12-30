@@ -1,4 +1,4 @@
-// Flarmalodebop push sender — Supabase Edge Function "push".
+// Flarmo push sender — Supabase Edge Function "push".
 // Triggered by a Database Webhook on INSERT into public.messages.
 // Secrets (Edge Functions → Secrets): VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT, FLARM_WEBHOOK_SECRET
 // Auto-provided by Supabase: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
       // Native tokens live in the same table and are delivered by the expo-push function.
       if (sub?.type === "expo" || !sub?.endpoint) continue;
       try {
-        await webpush.sendNotification(s.sub, JSON.stringify({ title: sender?.display ?? "Flarmalodebop", body, tag: "flarm-msg" }), { TTL: 3600 });
+        await webpush.sendNotification(s.sub, JSON.stringify({ title: sender?.display ?? "Flarmo", body, tag: "flarm-msg" }), { TTL: 3600 });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;

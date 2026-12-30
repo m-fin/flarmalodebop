@@ -104,6 +104,7 @@ export default function PreviewScreen() {
   const [messages, setMessages] = useState(seed);
   const [reactions, setReactions] = useState(seedReactions);
   const [typing, setTyping] = useState(true);
+  const [sharePresence, setSharePresence] = useState(true);
   const [fx, setFx] = useState<{ nonce: number; kind: GooseKind } | null>(null);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -131,6 +132,8 @@ export default function PreviewScreen() {
       reactions={reactions}
       otherRead={5}
       online
+      lastSeen={new Date(Date.now() - 5 * 60 * 1000).toISOString()}
+      sharePresence={sharePresence}
       typing={typing}
       hasMore={false}
       loading={false}
@@ -181,6 +184,7 @@ export default function PreviewScreen() {
       onTyping={setTyping}
       onLoadOlder={() => {}}
       onCycleAppearance={() => {}}
+      onToggleSharePresence={() => setSharePresence((value) => !value)}
       onToggleSound={() => {}}
       onEnablePush={() => {}}
       onSignOut={() => {}}

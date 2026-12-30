@@ -15,3 +15,16 @@ export async function syncMeetupWidget(payload: { spot: string; when: string; ri
     // The widget extension is linked by EAS/Xcode. Expo Go and web skip it.
   }
 }
+
+export async function syncPartnerPresenceWidget(payload: { text: string; online: boolean } | null): Promise<void> {
+  if (Platform.OS !== 'ios') return;
+  try {
+    const { ExtensionStorage } = await import('@bacons/apple-targets');
+    const storage = new ExtensionStorage(MEETUP_APP_GROUP);
+    if (!payload || !payload.text) storage.remove('partnerPresence');
+    else storage.set('partnerPresence', JSON.stringify(payload));
+    ExtensionStorage.reloadWidget(MEETUP_WIDGET_KIND);
+  } catch {
+    // Same as meetup: no-op when the extension or App Group is unavailable.
+  }
+}

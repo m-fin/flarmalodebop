@@ -1,4 +1,4 @@
-# Flarmalodebop v2 (static + Supabase)
+# Flarmo v2 (static + Supabase)
 
 The project README at the repo root is the one to follow for a public checkout. This file is the map of this folder.
 

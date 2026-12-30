@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the Flarmalodebop server (auto-restarts). Set TUNNEL=1 to also open a free Cloudflare HTTPS quick tunnel
+# Runs the Flarmo server (auto-restarts). Set TUNNEL=1 to also open a free Cloudflare HTTPS quick tunnel
 # (needs `cloudflared` installed; URL is written to ./LIVE_URL.txt and changes each time the tunnel restarts).
 cd "$(dirname "$0")"; mkdir -p logs
 [ -f data/flarm.db ] || node setup.js
