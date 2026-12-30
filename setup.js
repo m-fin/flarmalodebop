@@ -16,7 +16,7 @@ if (rotate || !env.FROG_PASSWORD) env.FROG_PASSWORD = phrase();
 if (rotate || !env.HAILEY_PASSWORD) env.HAILEY_PASSWORD = phrase();
 if (!env.VAPID_PUBLIC) { const k = webpush.generateVAPIDKeys(); env.VAPID_PUBLIC = k.publicKey; env.VAPID_PRIVATE = k.privateKey; }
 env.VAPID_SUBJECT = env.VAPID_SUBJECT || 'mailto:flarmalodebop@users.noreply.github.com';
-fs.writeFileSync(FILE, '# Flarmalodebop secrets — do not share or commit\n# Sign-in usernames: frog / hailey\n' + Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
+fs.writeFileSync(FILE, '# Flarmo secrets — do not share or commit\n# Sign-in usernames: frog / hailey\n' + Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
 fs.chmodSync(FILE, 0o600);
 process.env.FLARM_SECRETS = '/dev/null';
 const { db, hashPw } = require('./server.js');

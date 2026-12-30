@@ -1,5 +1,5 @@
 'use strict';
-// Flarmalodebop v2 — static frontend on Supabase (auth + Postgres + Realtime + Storage).
+// Flarmo v2 — static frontend on Supabase (auth + Postgres + Realtime + Storage).
 const $ = s => document.querySelector(s);
 const CFG = window.FLARM_CONFIG || {};
 const EMAIL = { frog: 'frog@flarmalodebop.app', hailey: 'hailey@flarmalodebop.app' };
@@ -142,7 +142,7 @@ async function boot() {
     const profiles = check(await sb.from('profiles').select('*'));
     state.me = profiles.find(p => p.id === session.user.id);
     state.other = profiles.find(p => p.id !== session.user.id);
-    if (!state.me || !state.other) { await sb.auth.signOut(); return showLogin('This account isn’t part of Flarmalodebop.'); }
+    if (!state.me || !state.other) { await sb.auth.signOut(); return showLogin('This account isn’t part of Flarmo.'); }
     state.otherRead = state.other.last_read;
     showChat();
   } catch (e) { console.error(e); showLogin(); }
@@ -797,13 +797,13 @@ function updatePushUI() {
   if (!vapid) { btn.disabled = true; note.textContent = 'Notifications aren’t set up yet.'; return; }
   if (!('PushManager' in window) || !('Notification' in window)) {
     note.textContent = /iPhone|iPad/.test(navigator.userAgent) && !standalone
-      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmalodebop from there, then turn notifications on.'
+      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmo from there, then turn notifications on.'
       : 'This browser doesn’t support notifications.';
     btn.disabled = true; return;
   }
   btn.disabled = false;
   if (Notification.permission === 'granted') { btn.textContent = '🔔 Notifications on (tap to refresh)'; note.textContent = 'You’ll get a ping when a new message lands while the app is closed.'; }
-  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmalodebop.'; }
+  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmo.'; }
   else { btn.textContent = '🔔 Turn on notifications'; note.textContent = ''; }
 }
 $('#pushBtn').onclick = async () => {

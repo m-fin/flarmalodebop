@@ -1,5 +1,5 @@
 -- =====================================================================
--- Flarmalodebop v2 — Supabase setup (idempotent: safe to run again)
+-- Flarmo v2 — Supabase setup (idempotent: safe to run again)
 -- Paste this WHOLE file into Supabase Dashboard → SQL Editor → Run.
 -- Then run the separate users file (kept out of the repo).
 -- =====================================================================
@@ -53,7 +53,7 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if new.email is null or lower(new.email) not in (select email from public.allowed_members) then
-    raise exception 'Flarmalodebop is invite-only';
+    raise exception 'Flarmo is invite-only';
   end if;
   return new;
 end $$;

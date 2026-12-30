@@ -1,5 +1,5 @@
 -- =====================================================================
--- Additive migration for an existing Flarmalodebop project.
+-- Additive migration for an existing Flarmo project.
 -- Safe to re-run. It does not rewrite, delete, or lock existing
 -- messages, profiles, media, or push subscriptions.
 --
