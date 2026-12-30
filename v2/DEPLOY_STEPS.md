@@ -63,7 +63,9 @@ As a second layer, a database trigger rejects any auth user whose email isn't on
    - **HTTP Headers:** add `x-flarm-secret` = the `FLARM_WEBHOOK_SECRET` value
    - Leave any "Add auth header with service key" option alone; it isn't needed.
    - **Create webhook**.
-5. On each iPhone: Safari → the URL → Share → **Add to Home Screen** → open from the icon → sign in → ⋯ → **Turn on notifications** (needs iOS 16.4+).
+5. On each phone, open the URL, sign in, then ⋯ → **Turn on notifications**.
+   - iPhone: Safari → Share → **Add to Home Screen**, then open Flarmo from that icon (needs iOS 16.4+).
+   - Android: Chrome can allow notifications in the browser. Installing from the Chrome menu is optional.
 
 ## 6. Verify (box)
 ```bash

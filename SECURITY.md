@@ -12,7 +12,7 @@ Open a private security advisory or an issue on [github.com/m-fin/flarmalodebop]
 - The Supabase publishable key (`sb_publishable_…`) or the legacy anon key
 - The VAPID **public** key
 
-Those values ship in the browser and in the iOS app. They only stay safe while Row Level Security is enabled and signups stay off.
+Those values ship in the browser and in the iPhone and Android apps. They only stay safe while Row Level Security is enabled and signups stay off.
 
 ## What must never be committed
 

@@ -325,6 +325,10 @@ test('the app icon is an opaque 1024 square for TestFlight', () => {
   assert.equal(chunks.includes('tRNS'), false);
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ios-app', 'app.json'), 'utf8'));
   assert.equal(app.expo.ios.bundleIdentifier, 'app.flarmalodebop.ios');
+  assert.equal(app.expo.android.package, 'app.flarmalodebop');
+  assert.equal(app.expo.android.versionCode, 1);
+  assert.ok(app.expo.android.permissions.includes('android.permission.POST_NOTIFICATIONS'));
+  assert.ok(app.expo.android.permissions.includes('android.permission.WRITE_CALENDAR'));
   assert.equal(app.expo.version, '1.0.0');
   assert.match(app.expo.ios.infoPlist.NSCalendarsUsageDescription, /restaurant meetup/i);
   assert.match(app.expo.ios.infoPlist.NSCalendarsWriteOnlyAccessUsageDescription, /restaurant meetup/i);
@@ -334,6 +338,14 @@ test('the app icon is an opaque 1024 square for TestFlight', () => {
   assert.match(widget, /TodaysMeetup/);
   assert.match(widget, /group\.app\.flarmalodebop\.ios/);
   assert.match(widget, /Today's Restaurant Meetup/);
+  const eas = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ios-app', 'eas.json'), 'utf8'));
+  assert.equal(eas.build.preview.android.buildType, 'apk');
+  assert.equal(eas.build.production.android.buildType, 'app-bundle');
+  const push = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'expo-push', 'index.ts'), 'utf8');
+  assert.match(push, /channelId: "messages"/);
+  const calendar = fs.readFileSync(path.join(__dirname, '..', '..', 'ios-app', 'src', 'lib', 'deviceCalendar.ts'), 'utf8');
+  assert.match(calendar, /Platform\.OS === 'ios'/);
+  assert.match(calendar, /isPrimary/);
 });
 
 test('shared calendar migration is additive and keeps accounts and messages', () => {

@@ -15,6 +15,9 @@
       "distribution": "internal",
       "ios": {
         "simulator": false
+      },
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
@@ -22,6 +25,9 @@
       "autoIncrement": true,
       "ios": {
         "distribution": "store"
+      },
+      "android": {
+        "buildType": "app-bundle"
       }
     }
   },
@@ -29,6 +35,9 @@
     "production": {
       "ios": {
         "bundleIdentifier": "app.flarmalodebop.ios"
+      },
+      "android": {
+        "track": "internal"
       }
     }
   }

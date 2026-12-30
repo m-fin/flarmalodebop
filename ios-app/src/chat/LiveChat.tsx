@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '@/auth/AuthProvider';
@@ -62,7 +63,11 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
         setPushNote(result.message);
       } else if (status === 'denied') {
         setPushLabel('Notifications blocked');
-        setPushNote('Turn them back on in iPhone Settings → Notifications → Flarmo.');
+        setPushNote(
+          Platform.OS === 'android'
+            ? 'Turn them back on in Android Settings → Apps → Flarmo → Notifications.'
+            : 'Turn them back on in iPhone Settings → Notifications → Flarmo.',
+        );
       }
     });
   }, [me.id]);

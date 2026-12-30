@@ -11,7 +11,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: 'Camera, photos, microphone, and calendar',
-    body: 'The camera, photo library, and microphone are used only when you choose to send a picture or a voice note. Nothing is recorded in the background. Calendar access is used only when you tap to add a confirmed restaurant meetup. The app does not read the rest of your calendar.',
+    body: 'The camera, photo library, and microphone are used only when you choose to send a picture or a voice note. Nothing is recorded in the background. Calendar access is used only when you tap to add a confirmed restaurant meetup. On iPhone the app asks only to add events. On Android the system permission can also list calendar names so the app can pick a calendar to write to. The app does not read your events.',
   },
   {
     title: 'Who can read a message',
