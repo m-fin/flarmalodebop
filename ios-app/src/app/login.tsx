@@ -1,97 +1,93 @@
-import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Image } from 'expo-image';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Linking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/AuthProvider';
 import { Background } from '@/components/Background';
-import { MEMBERS, type Username } from '@/lib/config';
-import { hapticSelect, hapticTap } from '@/lib/haptics';
+import { pairCodeFromUrl } from '@/lib/pairing';
+import { loadPendingPairCode, rememberPendingPairCode } from '@/lib/pendingPair';
 import { palette, useTheme } from '@/lib/theme';
 
 export default function LoginScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { session, ready, signIn } = useAuth();
-  const [who, setWho] = useState<Username>('frog');
-  const [password, setPassword] = useState('');
+  const { session, me, other, ready, pairError, appleAvailable, signInWithApple, refreshPair, signOut } = useAuth();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pendingPair, setPendingPair] = useState(false);
+  const url = Linking.useLinkingURL();
 
-  if (ready && session) return <Redirect href="/chat" />;
+  useEffect(() => {
+    const fromUrl = url ? pairCodeFromUrl(url) : null;
+    if (fromUrl) {
+      void rememberPendingPairCode(fromUrl).then(() => setPendingPair(true));
+      return;
+    }
+    void loadPendingPairCode().then((code) => setPendingPair(Boolean(code)));
+  }, [url]);
+
+  if (ready && session && other) return <Redirect href="/chat" />;
+  if (ready && session && me && !other) return <Redirect href="/pair" />;
 
   async function submit() {
-    if (!password) {
-      setError('The password is part of the song.');
-      return;
-    }
+    if (busy) return;
     setBusy(true);
     setError('');
-    hapticTap();
-    const message = await signIn(who, password);
+    const message = await signInWithApple();
     setBusy(false);
-    if (message) {
-      setError(message);
-      return;
-    }
-    setPassword('');
-    router.replace('/chat');
+    if (message) setError(message);
+  }
+
+  async function retryProfile() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    await refreshPair();
+    setBusy(false);
   }
 
   return (
     <View style={[styles.fill, { backgroundColor: theme.bg }]}>
-    <Background />
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Background />
       <View style={[styles.card, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
         <Image source={require('../../assets/icon.png')} style={styles.icon} accessibilityIgnoresInvertColors />
-        <Text style={styles.logo}>Flarmalodebop</Text>
-        <Text style={[styles.tag, { color: theme.muted }]}>a tiny private place for two ♪</Text>
-        <View style={styles.who}>
-          {(Object.keys(MEMBERS) as Username[]).map((name) => {
-            const selected = who === name;
-            return (
-              <Pressable
-                key={name}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  hapticSelect();
-                  setWho(name);
-                }}
-                style={[styles.whoBtn, { backgroundColor: theme.card, borderColor: selected ? palette.sun : 'transparent' }]}
-              >
-                <Text style={[styles.whoText, { color: theme.text }]}>
-                  {MEMBERS[name].emoji} {MEMBERS[name].display}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          textContentType="password"
-          autoComplete="password"
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="secret password"
-          placeholderTextColor={theme.muted}
-          onSubmitEditing={() => void submit()}
-          style={[styles.input, { color: theme.text, backgroundColor: theme.input, borderColor: theme.border }]}
-        />
-        <Pressable accessibilityRole="button" onPress={() => void submit()} disabled={busy} style={styles.button}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Let's bop</Text>}
-        </Pressable>
+        <Text style={styles.logo}>Flarmo</Text>
+        <Text style={[styles.tag, { color: theme.muted }]}>a private place for you and one other person ♪</Text>
+        <Text style={[styles.tip, { color: theme.muted }]}>Tip: Choose Share My Email so pairing stays easy.</Text>
+        {pendingPair ? (
+          <Text style={[styles.tip, { color: theme.muted }]}>A pair code is waiting. Sign in to use it.</Text>
+        ) : null}
+        {session && !me ? (
+          <>
+            <Text style={[styles.tag, { color: theme.muted }]}>Signed in. Flarmo could not load your profile yet.</Text>
+            <Pressable accessibilityRole="button" onPress={() => void retryProfile()} disabled={busy} style={styles.retry}>
+              {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.retryText}>Try again</Text>}
+            </Pressable>
+            <Pressable onPress={() => void signOut()} style={styles.retrySignOut}>
+              <Text style={[styles.legal, { marginTop: 0 }]}>Sign out</Text>
+            </Pressable>
+          </>
+        ) : appleAvailable && Platform.OS === 'ios' ? (
+          <AppleAuthentication.AppleAuthenticationButton
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+            buttonStyle={theme.dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            cornerRadius={18}
+            style={[styles.apple, busy ? { opacity: 0.6 } : null]}
+            onPress={() => void submit()}
+          />
+        ) : (
+          <Text style={[styles.tag, { color: theme.muted }]}>Sign in with Apple is available on iPhone.</Text>
+        )}
         <Text style={styles.error} accessibilityRole="alert">
-          {error}
+          {error || pairError || ''}
         </Text>
         <Text accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.legal}>
           Privacy policy
         </Text>
       </View>
-    </KeyboardAvoidingView>
     </View>
   );
 }
@@ -100,14 +96,13 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   card: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
   icon: { width: 96, height: 96, borderRadius: 24, alignSelf: 'center' },
-  logo: { fontFamily: 'Pacifico_400Regular', fontSize: 40, textAlign: 'center', color: palette.sun, marginTop: 16 },
-  tag: { textAlign: 'center', fontFamily: 'Fredoka_500Medium', fontSize: 16, marginBottom: 26 },
-  who: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  whoBtn: { flex: 1, borderRadius: 18, borderWidth: 2, paddingVertical: 14, alignItems: 'center' },
-  whoText: { fontFamily: 'Fredoka_600SemiBold', fontSize: 16 },
-  input: { borderWidth: 2, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 16, fontSize: 17, fontFamily: 'Fredoka_500Medium' },
-  button: { marginTop: 12, borderRadius: 18, backgroundColor: palette.pink, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 18 },
-  error: { color: '#ffb4c4', textAlign: 'center', minHeight: 24, marginTop: 10, fontFamily: 'Fredoka_500Medium' },
+  logo: { fontFamily: 'Pacifico_400Regular', fontSize: 48, textAlign: 'center', color: palette.sun, marginTop: 16 },
+  tag: { textAlign: 'center', fontFamily: 'Fredoka_500Medium', fontSize: 16, marginBottom: 10, marginTop: 6 },
+  tip: { textAlign: 'center', fontFamily: 'Fredoka_500Medium', fontSize: 14, marginBottom: 22, lineHeight: 20 },
+  apple: { width: '100%', height: 54 },
+  retry: { marginTop: 8, borderRadius: 18, backgroundColor: palette.pink, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: '#fff', fontFamily: 'Fredoka_700Bold', fontSize: 18 },
+  retrySignOut: { alignItems: 'center', marginTop: 12, padding: 8 },
+  error: { color: '#ffb4c4', textAlign: 'center', minHeight: 24, marginTop: 14, fontFamily: 'Fredoka_500Medium' },
   legal: { color: palette.sun, textAlign: 'center', marginTop: 12, fontFamily: 'Fredoka_600SemiBold', fontSize: 15 },
 });

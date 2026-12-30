@@ -1,5 +1,5 @@
 'use strict';
-// Flarmalodebop — a private, two-person messaging app.
+// Flarmo — a private, two-person messaging app.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -162,7 +162,7 @@ app.post('/api/push/subscribe', auth, express.json({ limit: '8kb' }), (req, res)
   res.json({ ok: true });
 });
 app.post('/api/push/test', auth, async (req, res) => {
-  await pushTo(req.user.id, { title: 'Flarmalodebop', body: 'Notifications are on. ♪ bop!' });
+  await pushTo(req.user.id, { title: 'Flarmo', body: 'Notifications are on. ♪ bop!' });
   res.json({ ok: true });
 });
 
@@ -235,4 +235,4 @@ async function pushTo(uid, payload, onlyIfAway) {
   }
 }
 
-server.listen(PORT, '127.0.0.1', () => console.log(`Flarmalodebop listening on 127.0.0.1:${PORT} (push ${pushReady ? 'on' : 'off'})`));
+server.listen(PORT, '127.0.0.1', () => console.log(`Flarmo listening on 127.0.0.1:${PORT} (push ${pushReady ? 'on' : 'off'})`));

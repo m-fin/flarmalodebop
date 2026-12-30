@@ -17,10 +17,10 @@ if (!env.VAPID_PUBLIC) { const k = webpush.generateVAPIDKeys(); env.VAPID_PUBLIC
 env.VAPID_SUBJECT = env.VAPID_SUBJECT || 'mailto:flarmalodebop@users.noreply.github.com';
 if (rotate || !env.FLARM_WEBHOOK_SECRET) env.FLARM_WEBHOOK_SECRET = crypto.randomBytes(32).toString('hex');
 env.FROG_EMAIL = 'frog@flarmalodebop.app'; env.HAILEY_EMAIL = 'hailey@flarmalodebop.app';
-fs.writeFileSync(ENV, '# Flarmalodebop v2 secrets — never commit or share\n' + Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
+fs.writeFileSync(ENV, '# Flarmo v2 secrets — never commit or share\n' + Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
 fs.chmodSync(ENV, 0o600);
 const q = s => "'" + String(s).replace(/'/g, "''") + "'";
-const sql = `-- Flarmalodebop v2: create/update the two auth users. CONTAINS PASSWORDS — keep out of git.
+const sql = `-- Flarmo v2: create/update the two auth users. CONTAINS PASSWORDS — keep out of git.
 -- Run in Supabase SQL Editor AFTER setup.sql. Idempotent (re-running resets the passwords to these values).
 do $$
 declare v_uid uuid; r record;

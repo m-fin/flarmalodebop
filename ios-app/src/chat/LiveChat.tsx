@@ -15,7 +15,7 @@ import { bop, honk, loadSoundPref, setSoundEnabled, soundEnabled } from '@/lib/s
 import type { Profile } from '@/lib/types';
 
 export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
-  const { signOut } = useAuth();
+  const { signOut, unpair, deleteAccount, pairCode } = useAuth();
   const appearance = useAppearance();
   const chat = useChat(me, other);
   const [soundOn, setSoundOn] = useState(true);
@@ -62,7 +62,7 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
         setPushNote(result.message);
       } else if (status === 'denied') {
         setPushLabel('Notifications blocked');
-        setPushNote('Turn them back on in iPhone Settings → Notifications → Flarmalodebop.');
+        setPushNote('Turn them back on in iPhone Settings → Notifications → Flarmo.');
       }
     });
   }, [me.id]);
@@ -75,6 +75,8 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
       reactions={chat.reactions}
       otherRead={chat.otherRead}
       online={chat.online}
+      lastSeen={chat.lastSeen}
+      sharePresence={chat.sharePresence}
       typing={chat.typing}
       hasMore={chat.hasMore}
       loading={chat.loading}
@@ -99,6 +101,9 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
         chat.loadOlder().catch(() => {});
       }}
       onCycleAppearance={appearance.cycle}
+      onToggleSharePresence={() => {
+        chat.setSharePresence(!chat.sharePresence);
+      }}
       onToggleSound={() => {
         const next = !soundEnabled();
         setSoundEnabled(next).then(() => {
@@ -116,11 +121,26 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
           .finally(() => setPushBusy(false));
       }}
       onOpenCalendar={() => router.push('/calendar')}
+      pairCode={pairCode}
+      onUnpair={() => {
+        unpair().then((message) => {
+          if (!message) router.replace('/pair');
+        });
+      }}
       onSignOut={() => {
         unregisterPush(me.id)
           .catch(() => {})
           .finally(() => {
             signOut().finally(() => router.replace('/login'));
+          });
+      }}
+      onDeleteAccount={() => {
+        unregisterPush(me.id)
+          .catch(() => {})
+          .finally(() => {
+            deleteAccount().then((message) => {
+              if (!message) router.replace('/login');
+            });
           });
       }}
       resolvePhoto={signedUrl}

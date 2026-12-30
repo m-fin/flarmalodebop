@@ -1,6 +1,6 @@
-# Flarmalodebop for iPhone
+# Flarmo for iPhone
 
-Expo SDK 58 app (TypeScript, expo-router) for the same two people as the web app in `v2/`. Sign-in maps `frog` / `hailey` to `frog@flarmalodebop.app` and `hailey@flarmalodebop.app`. Chat uses the private realtime topic `flarm:room` (message changes, reactions, presence, typing), `mark_read` / `heartbeat`, and signed URLs for the private `media` bucket.
+Expo SDK 58 app (TypeScript, expo-router) for a private 1-on-1 thread. Sign in with Apple, then pair with exactly one other person using a 6-character code. The original Frog and Hailey profiles stay paired. Chat uses a private pair topic (message changes, reactions, presence, typing), `mark_read` / `heartbeat`, and signed URLs for the private `media` bucket. The pair screen copies your code, shares `flarmalodebop://pair?code=ABC234`, and checks every few seconds in case the other person enters it first. An invite link fills in the code and waits for Pair.
 
 Long-press a message to react, reply, copy, edit, or unsend. Double-tap sends a heart. Search is the magnifying glass. Settings cycles appearance: Dusk, Dawn, or Match device. Native push is unchanged: tokens still go to `push_subscriptions` and `v2/supabase/functions/expo-push` sends them once a device exists. No Apple Developer account is required to build or run the app.
 
@@ -24,7 +24,7 @@ The publishable Supabase key in `src/lib/config.ts` is the same public key as `v
 
 Native push tokens are saved on `push_subscriptions` and delivered by `v2/supabase/functions/expo-push`. See that function’s README and `TESTFLIGHT.md` for the webhook and the TestFlight upload once the Apple Developer account is approved.
 
-App name **Flarmalodebop**, bundle id **app.flarmalodebop.ios**. Production build:
+App name **Flarmo**, bundle id **app.flarmalodebop.ios**. Production build:
 
 ```bash
 npx eas-cli@latest build -p ios --profile production

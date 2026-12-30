@@ -1,29 +1,36 @@
 {
   "expo": {
-    "name": "Flarmalodebop",
-    "slug": "flarmalodebop",
-    "scheme": "flarmalodebop",
+    "name": "Flarmo",
+    "slug": "flarmo",
+    "scheme": "flarmo",
     "version": "1.0.0",
-    "description": "A tiny private messenger for two people.",
+    "description": "A private messenger for you and one other person.",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.flarmalodebop.ios",
-      "buildNumber": "1",
+      "buildNumber": "6",
+      "appleTeamId": "5L6NK453V3",
       "supportsTablet": false,
       "icon": "./assets/icon.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
-        "NSCameraUsageDescription": "Flarmalodebop uses the camera so you can take a picture to send.",
-        "NSPhotoLibraryUsageDescription": "Flarmalodebop uses your photos so you can send a picture.",
-        "NSMicrophoneUsageDescription": "Flarmalodebop uses the microphone so you can send voice notes.",
-        "NSCalendarsUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
-        "NSCalendarsWriteOnlyAccessUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar."
+        "NSCameraUsageDescription": "Flarmo uses the camera so you can take a picture to send.",
+        "NSPhotoLibraryUsageDescription": "Flarmo uses your photos so you can send a picture.",
+        "NSMicrophoneUsageDescription": "Flarmo uses the microphone so you can send voice notes.",
+        "NSCalendarsUsageDescription": "Flarmo adds a confirmed restaurant meetup to your calendar.",
+        "NSCalendarsWriteOnlyAccessUsageDescription": "Flarmo adds a confirmed restaurant meetup to your calendar."
       },
+      "usesAppleSignIn": true,
       "entitlements": {
-        "com.apple.security.application-groups": ["group.app.flarmalodebop.ios"]
+        "com.apple.developer.applesignin": [
+          "Default"
+        ],
+        "com.apple.security.application-groups": [
+          "group.app.flarmalodebop.ios"
+        ]
       }
     },
     "android": {
@@ -57,15 +64,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Flarmalodebop uses your photos so you can send a picture.",
-          "cameraPermission": "Flarmalodebop uses the camera so you can take a picture to send.",
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes."
+          "photosPermission": "Flarmo uses your photos so you can send a picture.",
+          "cameraPermission": "Flarmo uses the camera so you can take a picture to send.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes.",
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false
         }
@@ -80,13 +87,14 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
-          "writeOnlyCalendarPermission": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
+          "calendarPermission": "Flarmo adds a confirmed restaurant meetup to your calendar.",
+          "writeOnlyCalendarPermission": "Flarmo adds a confirmed restaurant meetup to your calendar.",
           "remindersPermission": false,
           "writeOnlyAccess": true
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

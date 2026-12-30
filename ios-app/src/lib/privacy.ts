@@ -1,13 +1,17 @@
-export const PRIVACY_UPDATED = 'November 27, 2026';
+export const PRIVACY_UPDATED = 'December 29, 2026';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Who we are',
-    body: 'Flarmalodebop is a private messenger for exactly two people. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmalodebop.',
+    body: 'Flarmo is a private messenger for you and one other person. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmalodebop.',
+  },
+  {
+    title: 'Accounts and pairing',
+    body: 'You sign in with Apple. Flarmo stores the Apple user identifier, a display name (sent by Apple the first time you sign in, or one you choose later), and a short pair code on your profile. After you sign in, you pair with exactly one other person by sharing or entering a code, or by opening a Flarmo invite link. An invite link fills in the code; Flarmo does not pair until you tap Pair. You can unpair and pair with someone else, or delete your account, in Settings. Signing out or deleting the app removes the session from this device; deleting your account removes your profile and unpairs you.',
   },
   {
     title: 'What the app stores',
-    body: 'An email and display name for each invited person, and the messages you choose to send (text, photos, voice notes, reactions, replies, and edits). It also stores a read pointer, a short “app is open” heartbeat, a push token if you turn notifications on, and the shared calendar you save together: work shifts, days off, favorite restaurants, and restaurant meetup proposals. Draft text stays on this device until you send it. The app does not ask for contacts, location, or an advertising identifier, and it does not use an analytics or advertising SDK.',
+    body: 'The messages you choose to send to your paired person (text, photos, voice notes, reactions, replies, and edits). It also stores a read pointer, a short “app is open” heartbeat and last-seen time (shown to your paired person only if “Show when I’m online” is on in Settings; that setting is on by default), a push token if you turn notifications on, and the shared calendar you save together: work shifts, days off, favorite restaurants, and restaurant meetup proposals. Draft text stays on this device until you send it. The app does not ask for contacts, location, or an advertising identifier, and it does not use an analytics or advertising SDK. It does not scan the local network or use Bluetooth.',
   },
   {
     title: 'Camera, photos, microphone, and calendar',
@@ -15,14 +19,14 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: 'Who can read a message',
-    body: 'The two signed-in people can read the thread. Someone who is not signed in cannot. Messages are encrypted in transit (HTTPS) and stored by Supabase, which encrypts data at rest. They are not end-to-end encrypted. The person who operates the Supabase project can access the database.',
+    body: 'Only you and the one person you are paired with can read the thread. Someone who is not signed in, or who is not your pair, cannot. Messages are encrypted in transit (HTTPS) and stored by Supabase, which encrypts data at rest. They are not end-to-end encrypted. The person who operates the Supabase project can access the database.',
   },
   {
     title: 'How long it is kept',
-    body: 'Messages stay until you unsend them or the database is deleted. Signing out removes the session from this device. Drafts stay on the device until you send, clear the composer, or delete the app.',
+    body: 'Messages stay until you unsend them, delete your account, or the database is deleted. Signing out removes the session from this device. Drafts stay on the device until you send, clear the composer, or delete the app.',
   },
   {
     title: 'Children',
-    body: 'Flarmalodebop is not directed at children under 13, and you should not make an account for a child.',
+    body: 'Flarmo is not directed at children under 13, and you should not make an account for a child.',
   },
 ];

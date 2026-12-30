@@ -1,6 +1,6 @@
 # Security
 
-Flarmalodebop is a messenger for two invited people. The source is fine to publish. The live database is not.
+Flarmo is a messenger for two invited people. The source is fine to publish. The live database is not.
 
 ## Report a problem
 

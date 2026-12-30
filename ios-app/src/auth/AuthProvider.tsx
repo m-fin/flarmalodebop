@@ -1,28 +1,56 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
-import { emailFor, type Username } from '@/lib/config';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
+import { displayNameFromApple, isPairCode, normalizePairCode } from '@/lib/pairing';
+import { secureStorage } from '@/lib/secureStorage';
 import { supabase } from '@/lib/supabase';
 import { asProfile, type Profile } from '@/lib/types';
+
+const APPLE_USER_KEY = 'flarm-apple-user-id';
+const APPLE_NAME_KEY = 'flarm-apple-display-name';
+
+type PairStatus = { me: Profile; partner: Profile | null; pairCode: string };
 
 type AuthValue = {
   ready: boolean;
   session: Session | null;
   me: Profile | null;
   other: Profile | null;
-  signIn: (username: Username, password: string) => Promise<string | null>;
+  pairCode: string | null;
+  pairError: string | null;
+  appleAvailable: boolean;
+  signInWithApple: () => Promise<string | null>;
+  redeemPairCode: (code: string) => Promise<string | null>;
+  unpair: () => Promise<string | null>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<string | null>;
+  refreshPair: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-async function loadPair(userId: string): Promise<{ me: Profile; other: Profile } | string> {
-  const { data, error } = await supabase.from('profiles').select('*');
+function randomNonce(length = 32): string {
+  const bytes = Crypto.getRandomValues(new Uint8Array(length));
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+function parsePairStatus(raw: unknown): PairStatus | string {
+  if (!raw || typeof raw !== 'object') return 'Could not load your Flarmo profile.';
+  const data = raw as { me?: Record<string, unknown>; partner?: Record<string, unknown> | null };
+  if (!data.me) return 'Could not load your Flarmo profile.';
+  const me = asProfile(data.me);
+  const pairCode = String(data.me.pair_code ?? '');
+  const partner = data.partner ? asProfile(data.partner) : null;
+  return { me, partner, pairCode };
+}
+
+async function fetchPair(): Promise<PairStatus | string> {
+  const { data, error } = await supabase.rpc('get_pair_status');
   if (error) return error.message;
-  const profiles = (data ?? []).map((row) => asProfile(row as Record<string, unknown>));
-  const me = profiles.find((profile) => profile.id === userId);
-  const other = profiles.find((profile) => profile.id !== userId);
-  if (!me || !other) return 'This account isn’t part of Flarmalodebop.';
-  return { me, other };
+  return parsePairStatus(data);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -30,34 +58,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [other, setOther] = useState<Profile | null>(null);
+  const [pairCode, setPairCode] = useState<string | null>(null);
+  const [pairError, setPairError] = useState<string | null>(null);
+  const [appleAvailable, setAppleAvailable] = useState(Platform.OS === 'ios');
 
-  const applySession = useCallback(async (next: Session | null) => {
-    setSession(next);
-    if (!next) {
-      setMe(null);
-      setOther(null);
-      return;
-    }
-    if (next.access_token) await supabase.realtime.setAuth(next.access_token);
-    const pair = await loadPair(next.user.id);
-    if (typeof pair === 'string') {
-      await supabase.auth.signOut();
-      setSession(null);
-      setMe(null);
-      setOther(null);
-      return;
-    }
-    setMe(pair.me);
-    setOther(pair.other);
+  const applyPair = useCallback((status: PairStatus) => {
+    setMe(status.me);
+    setOther(status.partner);
+    setPairCode(status.pairCode || null);
+    setPairError(null);
   }, []);
+
+  const clearPair = useCallback(() => {
+    setMe(null);
+    setOther(null);
+    setPairCode(null);
+    setPairError(null);
+  }, []);
+
+  const applySession = useCallback(
+    async (next: Session | null) => {
+      setSession(next);
+      if (!next) {
+        clearPair();
+        return;
+      }
+      if (next.access_token) await supabase.realtime.setAuth(next.access_token);
+      const pair = await fetchPair();
+      if (typeof pair === 'string') {
+        // Keep the session. A paused project or a brief network miss should not
+        // sign the person out of a private thread.
+        setPairError(pair);
+        return;
+      }
+      applyPair(pair);
+    },
+    [applyPair, clearPair],
+  );
 
   useEffect(() => {
     let live = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!live) return;
-      applySession(data.session).finally(() => {
-        if (live) setReady(true);
+    AppleAuthentication.isAvailableAsync()
+      .then((ok) => {
+        if (live) setAppleAvailable(ok);
+      })
+      .catch(() => {
+        if (live) setAppleAvailable(false);
       });
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!live) return;
+      const appleUser = await secureStorage.getItem(APPLE_USER_KEY);
+      if (appleUser && Platform.OS === 'ios') {
+        try {
+          const state = await AppleAuthentication.getCredentialStateAsync(appleUser);
+          if (state === AppleAuthentication.AppleAuthenticationCredentialState.REVOKED) {
+            await supabase.auth.signOut();
+            await applySession(null);
+            if (live) setReady(true);
+            return;
+          }
+        } catch {
+          // Older devices or first run may throw; fall through to the saved session.
+        }
+      }
+      await applySession(data.session);
+      if (live) setReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       if (event === 'TOKEN_REFRESHED' && next?.access_token) {
@@ -67,45 +132,146 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (event === 'SIGNED_OUT') {
         setSession(null);
-        setMe(null);
-        setOther(null);
+        clearPair();
+      }
+    });
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        supabase.auth.getSession().then(({ data }) => {
+          if (data.session) void applySession(data.session);
+        });
       }
     });
     return () => {
       live = false;
       sub.subscription.unsubscribe();
+      appState.remove();
     };
-  }, [applySession]);
+  }, [applySession, clearPair]);
 
-  const signIn = useCallback(async (username: Username, password: string) => {
-    const email = emailFor(username);
-    if (!email) return 'Pick Frog or Hailey.';
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error || !data.session) {
-      return error && /invalid/i.test(error.message) ? 'That name/password combo is off-key.' : error?.message ?? 'Could not sign in.';
+  const signInWithApple = useCallback(async () => {
+    try {
+      if (!appleAvailable) return 'Sign in with Apple is not available on this device.';
+      const rawNonce = randomNonce();
+      const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+        nonce: hashedNonce,
+      });
+      if (!credential.identityToken) return 'Apple did not return a sign-in token.';
+      const { data, error } = await supabase.auth.signInWithIdToken({
+        provider: 'apple',
+        token: credential.identityToken,
+        nonce: rawNonce,
+      });
+      if (error || !data.session) {
+        return error?.message ?? 'Could not finish signing in with Apple.';
+      }
+      if (credential.user) await secureStorage.setItem(APPLE_USER_KEY, credential.user);
+      const display = displayNameFromApple(credential.fullName, credential.email);
+      if (credential.fullName?.givenName || credential.fullName?.familyName) {
+        await secureStorage.setItem(APPLE_NAME_KEY, display);
+        try { await supabase.rpc('set_my_display', { p_display: display }); } catch { /* profile may not exist yet */ }
+        try {
+          await supabase.auth.updateUser({
+            data: { full_name: display, given_name: credential.fullName?.givenName, family_name: credential.fullName?.familyName },
+          });
+        } catch { /* metadata is best-effort */ }
+      } else {
+        const saved = await secureStorage.getItem(APPLE_NAME_KEY);
+        if (saved) {
+          try { await supabase.rpc('set_my_display', { p_display: saved }); } catch { /* profile may not exist yet */ }
+        }
+      }
+      if (data.session.access_token) await supabase.realtime.setAuth(data.session.access_token);
+      const pair = await fetchPair();
+      setSession(data.session);
+      if (typeof pair === 'string') {
+        setPairError(pair);
+        return pair;
+      }
+      applyPair(pair);
+      return null;
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'ERR_REQUEST_CANCELED' || code === 'ERR_CANCELED') return null;
+      return err instanceof Error ? err.message : 'Could not sign in with Apple.';
     }
-    const pair = await loadPair(data.session.user.id);
+  }, [appleAvailable, applyPair]);
+
+  const refreshPair = useCallback(async () => {
+    if (!session) return;
+    const pair = await fetchPair();
     if (typeof pair === 'string') {
-      await supabase.auth.signOut();
-      return pair;
+      setPairError(pair);
+      return;
     }
-    if (data.session.access_token) await supabase.realtime.setAuth(data.session.access_token);
-    setSession(data.session);
-    setMe(pair.me);
-    setOther(pair.other);
+    applyPair(pair);
+  }, [applyPair, session]);
+
+  useEffect(() => {
+    if (!session) return;
+    const poll = setInterval(() => {
+      if (AppState.currentState === 'active') void refreshPair();
+    }, 8000);
+    return () => clearInterval(poll);
+  }, [refreshPair, session]);
+
+  const redeemPairCode = useCallback(async (code: string) => {
+    const normalized = normalizePairCode(code);
+    if (!isPairCode(normalized)) return 'Enter the 6-character Flarmo code';
+    const { data, error } = await supabase.rpc('redeem_pair_code', { p_code: normalized });
+    if (error) return error.message;
+    const pair = parsePairStatus(data);
+    if (typeof pair === 'string') return pair;
+    applyPair(pair);
     return null;
-  }, []);
+  }, [applyPair]);
+
+  const unpair = useCallback(async () => {
+    const { error } = await supabase.rpc('unpair');
+    if (error) return error.message;
+    await refreshPair();
+    return null;
+  }, [refreshPair]);
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setSession(null);
-    setMe(null);
-    setOther(null);
-  }, []);
+    clearPair();
+  }, [clearPair]);
+
+  const deleteAccount = useCallback(async () => {
+    const { error } = await supabase.rpc('delete_own_account');
+    if (error) return error.message;
+    await secureStorage.removeItem(APPLE_USER_KEY);
+    await secureStorage.removeItem(APPLE_NAME_KEY);
+    await supabase.auth.signOut();
+    setSession(null);
+    clearPair();
+    return null;
+  }, [clearPair]);
 
   const value = useMemo(
-    () => ({ ready, session, me, other, signIn, signOut }),
-    [ready, session, me, other, signIn, signOut],
+    () => ({
+      ready,
+      session,
+      me,
+      other,
+      pairCode,
+      pairError,
+      appleAvailable,
+      signInWithApple,
+      redeemPairCode,
+      unpair,
+      signOut,
+      deleteAccount,
+      refreshPair,
+    }),
+    [ready, session, me, other, pairCode, pairError, appleAvailable, signInWithApple, redeemPairCode, unpair, signOut, deleteAccount, refreshPair],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

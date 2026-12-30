@@ -43,6 +43,7 @@ import { PhotoRoll } from '@/components/PhotoRoll';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { SearchSheet } from '@/components/SearchSheet';
 import { SettingsSheet } from '@/components/SettingsSheet';
+import { partnerStatusLabel } from '@/lib/presence';
 import type { GooseKind } from '@/lib/goose';
 
 const VOICE_OPTIONS = {
@@ -62,7 +63,9 @@ type Props = {
   reactions: Reaction[];
   otherRead: number;
   online: boolean;
+  lastSeen: string | null;
   typing: boolean;
+  sharePresence: boolean;
   hasMore: boolean;
   loading: boolean;
   focused: boolean;
@@ -84,9 +87,13 @@ type Props = {
   onTyping: (on: boolean) => void;
   onLoadOlder: () => void;
   onToggleSound: () => void;
+  onToggleSharePresence: () => void;
   onCycleAppearance: () => void;
   onEnablePush: () => void;
   onSignOut: () => void;
+  onUnpair?: () => void;
+  onDeleteAccount?: () => void;
+  pairCode?: string | null;
   onOpenCalendar?: () => void;
   resolvePhoto: (path: string) => Promise<string>;
   resolveAudio: (path: string) => Promise<AudioSource>;
@@ -101,6 +108,7 @@ export function ChatView(props: Props) {
   const [draft, setDraft] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [photo, setPhoto] = useState<string | null>(null);
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -344,6 +352,17 @@ export function ChatView(props: Props) {
     }
   }
 
+  useEffect(() => {
+    const tick = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(tick);
+  }, []);
+  const presence = partnerStatusLabel({
+    online: props.online,
+    typing: props.typing,
+    lastSeen: props.lastSeen,
+    now: new Date(now),
+  });
+
   const hasText = draft.trim().length > 0;
   const seconds = recording ? (Date.now() - started.current) / 1000 : recorderState.durationMillis / 1000;
 
@@ -356,10 +375,14 @@ export function ChatView(props: Props) {
         </View>
         <View style={styles.who}>
           <Text style={[styles.name, { color: theme.text }]}>{props.other.display}</Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.dot, { backgroundColor: props.online ? palette.mint : '#8a7a99' }]} />
-            <Text style={[styles.status, { color: theme.muted }]}>{props.online ? 'here now ♪' : 'away'}</Text>
-          </View>
+          {presence.showDot || presence.text ? (
+            <View style={styles.statusRow} accessibilityLabel={presence.text || 'Partner status hidden'}>
+              {presence.showDot ? (
+                <View style={[styles.dot, { backgroundColor: presence.online ? palette.mint : '#8a7a99' }]} />
+              ) : null}
+              {presence.text ? <Text style={[styles.status, { color: theme.muted }]}>{presence.text}</Text> : null}
+            </View>
+          ) : null}
         </View>
         {props.onOpenCalendar ? (
           <Pressable accessibilityLabel="Shared calendar" onPress={props.onOpenCalendar} style={styles.iconBtn}>
@@ -434,9 +457,7 @@ export function ChatView(props: Props) {
         {props.typing ? (
           <View style={styles.typingRow}>
             <View style={[styles.typingBubble, { backgroundColor: theme.themBubble }]}>
-              <Text style={styles.typingNote}>♪</Text>
-              <Text style={styles.typingNote}>♫</Text>
-              <Text style={styles.typingNote}>♪</Text>
+              <Text style={[styles.typingNote, { color: theme.muted }]}>typing…</Text>
             </View>
           </View>
         ) : null}
@@ -525,7 +546,10 @@ export function ChatView(props: Props) {
       <SettingsSheet
         visible={settings}
         me={props.me}
+        partnerName={props.other.display}
+        pairCode={props.pairCode}
         soundOn={props.soundOn}
+        sharePresence={props.sharePresence}
         pushLabel={props.pushLabel}
         pushNote={props.pushNote}
         pushBusy={props.pushBusy}
@@ -533,6 +557,10 @@ export function ChatView(props: Props) {
         onToggleSound={() => {
           hapticSelect();
           props.onToggleSound();
+        }}
+        onToggleSharePresence={() => {
+          hapticSelect();
+          props.onToggleSharePresence();
         }}
         appearanceLabel={props.appearanceLabel}
         onCycleAppearance={() => {
@@ -549,11 +577,41 @@ export function ChatView(props: Props) {
         }}
         onSignOut={() => {
           setSettings(false);
-          Alert.alert('Sign out?', undefined, [
+          Alert.alert('Sign out of Flarmo?', 'You can sign back in with Apple on this iPhone.', [
             { text: 'Stay', style: 'cancel' },
             { text: 'Sign out', style: 'destructive', onPress: props.onSignOut },
           ]);
         }}
+        onUnpair={
+          props.onUnpair
+            ? () => {
+                setSettings(false);
+                Alert.alert(
+                  'Unpair?',
+                  'You will leave this thread and can pair with someone else. Messages stay saved if you pair with each other again.',
+                  [
+                    { text: 'Stay paired', style: 'cancel' },
+                    { text: 'Unpair', style: 'destructive', onPress: props.onUnpair },
+                  ],
+                );
+              }
+            : undefined
+        }
+        onDeleteAccount={
+          props.onDeleteAccount
+            ? () => {
+                setSettings(false);
+                Alert.alert(
+                  'Delete your Flarmo account?',
+                  'This removes your account and unpairs you. This cannot be undone.',
+                  [
+                    { text: 'Keep account', style: 'cancel' },
+                    { text: 'Delete account', style: 'destructive', onPress: props.onDeleteAccount },
+                  ],
+                );
+              }
+            : undefined
+        }
       />
       <PhotoViewer uri={photo} onClose={() => setPhoto(null)} />
       <MessageActions

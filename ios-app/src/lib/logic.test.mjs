@@ -1,16 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emailFor } from './config.ts';
 import { formatDur } from './format.ts';
 import { gooseEffect, pushPreview, receiptFor } from './goose.ts';
 import { canEdit, canUnsend, draftKey, draftToStore, firstUnreadId, groupReactions, likePattern, localSearch, nextReactions, normalizeDraft, photoRoll, replySnippet, resolveAppearance, resolveReply } from './thread.ts';
-
-test('username maps to the two member emails', () => {
-  assert.equal(emailFor('frog'), 'frog@flarmalodebop.app');
-  assert.equal(emailFor('hailey'), 'hailey@flarmalodebop.app');
-  assert.equal(emailFor('Frog'), null);
-  assert.equal(emailFor('someone'), null);
-});
 
 test('goose energy matches the web rules', () => {
   assert.equal(gooseEffect('🪿'), 'waddle');

@@ -2,7 +2,7 @@
 module.exports = (config) => ({
   type: 'widget',
   name: 'TodaysMeetup',
-  displayName: "Today's Restaurant Meetup",
+  displayName: "Flarmo Meetup",
   bundleIdentifier: '.meetup',
   deploymentTarget: '17.0',
   icon: '../../assets/icon.png',
