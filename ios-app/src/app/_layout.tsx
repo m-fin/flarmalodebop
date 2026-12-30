@@ -32,7 +32,7 @@ export default function RootLayout() {
 
 function Root() {
   const theme = useTheme();
-  const { ready, me } = useAuth();
+  const { ready, me, other } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_400Regular,
     Fredoka_500Medium,
@@ -58,7 +58,7 @@ function Root() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <CalendarProvider me={me}>
+      <CalendarProvider me={me} other={other}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade' }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />

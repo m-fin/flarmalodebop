@@ -367,3 +367,22 @@ test('shared calendar migration is additive and keeps accounts and messages', ()
   }
   assert.doesNotMatch(migration, /delete from auth\.users/i);
 });
+
+test('live pair calendar migration stays inside the partnership', () => {
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261230071000_pair_calendar_and_web_realtime.sql'), 'utf8');
+  assert.match(sql, /private\.pair_lo/);
+  assert.match(sql, /private\.is_self_or_partner/);
+  assert.match(sql, /flarm:pair/);
+  assert.match(sql, /flarm:cal/);
+  assert.match(sql, /flarm:room/);
+  assert.match(sql, /username in \('frog', 'hailey'\)/);
+  assert.doesNotMatch(sql, /using \(\(select private\.is_member\(\)\)\)/);
+  assert.doesNotMatch(sql, /drop table/i);
+  assert.doesNotMatch(sql, /delete from public\.messages/i);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /src="\/theme\.js"/);
+  assert.doesNotMatch(html, /<script>/);
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /pairChannel\('flarm:pair'\)/);
+  assert.match(app, /pairChannel\('flarm:cal'\)/);
+});

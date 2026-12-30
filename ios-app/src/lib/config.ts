@@ -4,8 +4,12 @@
 export const SUPABASE_URL = 'https://bpovuwrgvfzdeihpnssv.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_CA5kH9bX_grdohd8BN7H7g_bWOdf24U';
 
-export const ROOM = 'flarm:room';
 export const BUCKET = 'media';
+
+export function pairChannel(kind: 'flarm:pair' | 'flarm:cal', meId: string, otherId: string): string {
+  const [lo, hi] = meId < otherId ? [meId, otherId] : [otherId, meId];
+  return `${kind}:${lo}:${hi}`;
+}
 
 export const MEMBERS = {
   frog: { email: 'frog@flarmalodebop.app', display: 'Frog', emoji: '🐸' },

@@ -18,6 +18,8 @@ Files on the box:
 
 Already deployed an older `setup.sql`? Either re-run the current `setup.sql`, or paste the migrations in filename order and stop. `20261115_reactions_replies_edits.sql` adds replies, edits, and reactions. `20261115060000_private_helpers_and_force_rls.sql` moves internal functions out of the exposed schema and forces row level security. Do not run the reactions file again after the lock-down file. Then run `20261127120000_shared_calendar_restaurant_meetups.sql` for the shared calendar and daily restaurant meetups. Existing messages, profiles, media, and push rows stay as they are.
 
+The live project already has the pairing migrations. On that database, do not run the older calendar file: `private.is_member()` now means any signed-in profile. Run `20261230071000_pair_calendar_and_web_realtime.sql` instead. It keeps the pair realtime topics and also allows the current Frog and Hailey web channels.
+
 The public privacy policy is `v2/public/privacy.html`. After deploy it is `https://<your-host>/privacy.html`. Use that URL in App Store Connect.
 
 ## 2. Create the two users (Supabase)

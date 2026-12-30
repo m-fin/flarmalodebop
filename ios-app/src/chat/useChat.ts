@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { BUCKET, ROOM } from '@/lib/config';
+import { BUCKET, pairChannel } from '@/lib/config';
 import { supabase } from '@/lib/supabase';
 import { likePattern, nextReactions } from '@/lib/thread';
 import { asMessage, asReaction, oneRow, type Message, type MessageMeta, type Profile, type Reaction } from '@/lib/types';
@@ -170,7 +170,7 @@ export function useChat(me: Profile, other: Profile) {
       }
       const { data } = await supabase.auth.getSession();
       if (data.session?.access_token) await supabase.realtime.setAuth(data.session.access_token);
-      const next = supabase.channel(ROOM, {
+      const next = supabase.channel(pairChannel('flarm:pair', me.id, other.id), {
         config: {
           private: true,
           presence: { key: me.id },
