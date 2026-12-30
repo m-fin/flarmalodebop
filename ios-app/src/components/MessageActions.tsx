@@ -15,6 +15,7 @@ type Props = {
   onEdit: () => void;
   onUnsend: () => void;
   onConfirmUnsend: () => void;
+  onReport?: () => void;
 };
 
 export function MessageActions(props: Props) {
@@ -63,6 +64,10 @@ export function MessageActions(props: Props) {
               {props.mine ? (
                 <Pressable style={[styles.action, { backgroundColor: theme.card }]} onPress={props.onUnsend}>
                   <Text style={[styles.actionText, { color: theme.danger }]}>Unsend</Text>
+                </Pressable>
+              ) : props.onReport ? (
+                <Pressable style={[styles.action, { backgroundColor: theme.card }]} onPress={props.onReport}>
+                  <Text style={[styles.actionText, { color: theme.danger }]}>Report</Text>
                 </Pressable>
               ) : null}
             </View>

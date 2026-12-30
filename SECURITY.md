@@ -4,7 +4,7 @@ Flarmo is a messenger for two invited people. The source is fine to publish. The
 
 ## Report a problem
 
-Open a private security advisory or an issue on [github.com/m-fin/flarmalodebop](https://github.com/m-fin/flarmalodebop) if the issue does not include a secret, a password, or someone else's messages. Do not file a public issue that contains a key or a message dump.
+Open a private security advisory or an issue on [github.com/m-fin/flarmo](https://github.com/m-fin/flarmo) if the issue does not include a secret, a password, or someone else's messages. Do not file a public issue that contains a key or a message dump.
 
 ## What is safe to commit
 

@@ -6,6 +6,9 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_CA5kH9bX_grdohd8BN7H7g_bWOdf24U
 
 export const BUCKET = 'media';
 
+export const SUPPORT_URL = 'https://github.com/m-fin/flarmo/issues';
+export const SUPPORT_LABEL = 'github.com/m-fin/flarmo';
+
 export function avatarFor(_username: string | undefined, display: string): string {
   const initial = display.trim().slice(0, 1).toUpperCase();
   return initial || '♪';

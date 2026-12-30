@@ -21,7 +21,10 @@ type Props = {
   onCycleAppearance: () => void;
   onEnablePush: () => void;
   onPrivacy: () => void;
+  onContact: () => void;
   onUnpair?: () => void;
+  onReport?: () => void;
+  onBlock?: () => void;
   onSignOut: () => void;
   onDeleteAccount?: () => void;
 };
@@ -71,6 +74,19 @@ export function SettingsSheet(props: Props) {
           <Pressable style={[styles.row, { backgroundColor: theme.card }]} onPress={props.onPrivacy}>
             <Text style={[styles.rowText, { color: theme.text }]}>Privacy policy</Text>
           </Pressable>
+          <Pressable style={[styles.row, { backgroundColor: theme.card }]} onPress={props.onContact}>
+            <Text style={[styles.rowText, { color: theme.text }]}>Contact support</Text>
+          </Pressable>
+          {props.onReport ? (
+            <Pressable style={[styles.row, { backgroundColor: theme.card }]} onPress={props.onReport}>
+              <Text style={[styles.rowText, { color: theme.text }]}>Report {props.partnerName || 'this person'}</Text>
+            </Pressable>
+          ) : null}
+          {props.onBlock ? (
+            <Pressable style={[styles.row, { backgroundColor: theme.card }]} onPress={props.onBlock}>
+              <Text style={[styles.rowText, { color: theme.danger }]}>Block {props.partnerName || 'this person'}</Text>
+            </Pressable>
+          ) : null}
           {props.onUnpair ? (
             <Pressable style={[styles.row, { backgroundColor: theme.card }]} onPress={props.onUnpair}>
               <Text style={[styles.rowText, { color: theme.text }]}>Unpair and choose someone else</Text>

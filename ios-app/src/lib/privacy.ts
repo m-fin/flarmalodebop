@@ -1,13 +1,13 @@
-export const PRIVACY_UPDATED = 'December 29, 2026';
+export const PRIVACY_UPDATED = 'December 30, 2026';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Who we are',
-    body: 'Flarmo is a private messenger for you and one other person. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmalodebop.',
+    body: 'Flarmo is a private messenger for you and one other person. Matthew Finley operates it. It is not a social network and it does not show ads. Questions: open an issue on github.com/m-fin/flarmo.',
   },
   {
     title: 'Accounts and pairing',
-    body: 'You sign in with Apple. Flarmo stores the Apple user identifier, a display name (sent by Apple the first time you sign in, or one you choose later), and a short pair code on your profile. After you sign in, you pair with exactly one other person by sharing or entering a code, or by opening a Flarmo invite link. An invite link fills in the code; Flarmo does not pair until you tap Pair. You can unpair and pair with someone else, or delete your account, in Settings. Signing out or deleting the app removes the session from this device; deleting your account removes your profile and unpairs you.',
+    body: 'You sign in with Apple. Flarmo stores the Apple user identifier, a display name (sent by Apple the first time you sign in, or one you choose later), and a short pair code on your profile. After you sign in, you pair with exactly one other person by sharing or entering a code, or by opening a Flarmo invite link. An invite link fills in the code; Flarmo does not pair until you tap Pair. You can unpair and pair with someone else, block that person, or delete your account. Delete account is in Settings after you pair, and on the pair screen before you pair. Signing out or deleting the app removes the session from this device. Deleting your account removes your profile, unpairs you, and deletes the photos and voice notes you uploaded.',
   },
   {
     title: 'What the app stores',
@@ -24,6 +24,10 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'How long it is kept',
     body: 'Messages stay until you unsend them, delete your account, or the database is deleted. Signing out removes the session from this device. Drafts stay on the device until you send, clear the composer, or delete the app.',
+  },
+  {
+    title: 'Safety, blocking, and reports',
+    body: 'You can unsend your own messages. Long-press a message from the other person to report it. Settings also has Report and Block. Blocking unpairs you and stops either of you from pairing again until you unblock. Reports are stored for the operator to review. Contact: open an issue on github.com/m-fin/flarmo.',
   },
   {
     title: 'Children',

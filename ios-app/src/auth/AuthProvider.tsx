@@ -24,6 +24,8 @@ type AuthValue = {
   signInWithApple: () => Promise<string | null>;
   redeemPairCode: (code: string) => Promise<string | null>;
   unpair: () => Promise<string | null>;
+  blockPartner: () => Promise<string | null>;
+  reportContent: (reason: string, details?: string, messageId?: number | null) => Promise<string | null>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<string | null>;
   refreshPair: () => Promise<void>;
@@ -238,6 +240,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   }, [refreshPair]);
 
+  const blockPartner = useCallback(async () => {
+    const { error } = await supabase.rpc('block_partner');
+    if (error) return error.message;
+    await refreshPair();
+    return null;
+  }, [refreshPair]);
+
+  const reportContent = useCallback(async (reason: string, details?: string, messageId?: number | null) => {
+    const { error } = await supabase.rpc('report_content', {
+      p_reason: reason,
+      p_details: details ?? null,
+      p_message_id: messageId ?? null,
+    });
+    if (error) return error.message;
+    return null;
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setSession(null);
@@ -267,11 +286,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithApple,
       redeemPairCode,
       unpair,
+      blockPartner,
+      reportContent,
       signOut,
       deleteAccount,
       refreshPair,
     }),
-    [ready, session, me, other, pairCode, pairError, appleAvailable, signInWithApple, redeemPairCode, unpair, signOut, deleteAccount, refreshPair],
+    [ready, session, me, other, pairCode, pairError, appleAvailable, signInWithApple, redeemPairCode, unpair, blockPartner, reportContent, signOut, deleteAccount, refreshPair],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

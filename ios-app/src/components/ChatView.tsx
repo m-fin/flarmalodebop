@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller';
 import {
@@ -26,7 +27,7 @@ import {
 } from 'expo-audio';
 import { BlurView } from 'expo-blur';
 import * as Clipboard from 'expo-clipboard';
-import { avatarFor } from '@/lib/config';
+import { avatarFor, SUPPORT_URL } from '@/lib/config';
 import { downsamplePeaks, formatDur, meterLevel } from '@/lib/format';
 import { hapticSelect, hapticTap } from '@/lib/haptics';
 import { sessionMode } from '@/lib/sounds';
@@ -92,6 +93,8 @@ type Props = {
   onEnablePush: () => void;
   onSignOut: () => void;
   onUnpair?: () => void;
+  onBlock?: () => void;
+  onReport?: (reason: string, messageId?: number | null) => Promise<void>;
   onDeleteAccount?: () => void;
   pairCode?: string | null;
   onOpenCalendar?: () => void;
@@ -575,6 +578,41 @@ export function ChatView(props: Props) {
           setSettings(false);
           router.push('/privacy');
         }}
+        onContact={() => {
+          setSettings(false);
+          Linking.openURL(SUPPORT_URL).catch(() => showToast('Couldn’t open support'));
+        }}
+        onReport={
+          props.onReport
+            ? () => {
+                setSettings(false);
+                Alert.alert('Report this person?', 'Flarmo will store the report for review. You can also block them.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Report',
+                    onPress: () => {
+                      props.onReport?.('Reported from Settings').catch(() => showToast('Couldn’t send that report'));
+                    },
+                  },
+                ]);
+              }
+            : undefined
+        }
+        onBlock={
+          props.onBlock
+            ? () => {
+                setSettings(false);
+                Alert.alert(
+                  `Block ${props.other.display}?`,
+                  'This unpairs you and stops either of you from pairing again until you unblock.',
+                  [
+                    { text: 'Stay paired', style: 'cancel' },
+                    { text: 'Block', style: 'destructive', onPress: props.onBlock },
+                  ],
+                );
+              }
+            : undefined
+        }
         onSignOut={() => {
           setSettings(false);
           Alert.alert('Sign out of Flarmo?', 'You can sign back in with Apple on this iPhone.', [
@@ -652,6 +690,23 @@ export function ChatView(props: Props) {
           setActions(null);
         }}
         onUnsend={() => setConfirmUnsend(true)}
+        onReport={
+          props.onReport && actions && actions.sender !== props.me.id
+            ? () => {
+                const message = actions;
+                setActions(null);
+                Alert.alert('Report this message?', 'Flarmo will store the report for review.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Report',
+                    onPress: () => {
+                      props.onReport?.('Reported message', message.id).catch(() => showToast('Couldn’t send that report'));
+                    },
+                  },
+                ]);
+              }
+            : undefined
+        }
         onConfirmUnsend={() => {
           if (!actions) return;
           const message = actions;

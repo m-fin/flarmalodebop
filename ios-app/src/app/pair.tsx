@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { palette, useTheme } from '@/lib/theme';
 export default function PairScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { session, me, other, pairCode, pairError, redeemPairCode, refreshPair, signOut } = useAuth();
+  const { session, me, other, pairCode, pairError, redeemPairCode, refreshPair, signOut, deleteAccount } = useAuth();
   const params = useLocalSearchParams<{ code?: string }>();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -142,8 +142,35 @@ export default function PairScreen() {
           {error || pairError || ''}
         </Text>
         <Text style={[styles.wait, { color: theme.muted }]}>Waiting for the other person to enter your code.</Text>
+        <Pressable onPress={() => router.push('/privacy')} style={styles.signOut}>
+          <Text style={[styles.signOutText, { color: theme.muted }]}>Privacy policy</Text>
+        </Pressable>
         <Pressable onPress={() => void signOut()} style={styles.signOut}>
           <Text style={[styles.signOutText, { color: theme.muted }]}>Sign out</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            Alert.alert(
+              'Delete your Flarmo account?',
+              'This removes your account. This cannot be undone.',
+              [
+                { text: 'Keep account', style: 'cancel' },
+                {
+                  text: 'Delete account',
+                  style: 'destructive',
+                  onPress: () => {
+                    deleteAccount().then((message) => {
+                      if (!message) router.replace('/login');
+                      else setError(message);
+                    });
+                  },
+                },
+              ],
+            );
+          }}
+          style={styles.signOut}
+        >
+          <Text style={[styles.signOutText, { color: theme.muted }]}>Delete account</Text>
         </Pressable>
       </View>
     </View>

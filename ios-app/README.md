@@ -1,6 +1,6 @@
 # Flarmo for iPhone
 
-Expo SDK 58 app (TypeScript, expo-router) for a private 1-on-1 thread. Sign in with Apple, then pair with exactly one other person using a 6-character code. The original Frog and Hailey profiles stay paired. Chat uses a private pair topic (message changes, reactions, presence, typing), `mark_read` / `heartbeat`, and signed URLs for the private `media` bucket. The pair screen copies your code, shares `flarmalodebop://pair?code=ABC234`, and checks every few seconds in case the other person enters it first. An invite link fills in the code and waits for Pair.
+Expo SDK 58 app (TypeScript, expo-router) for a private 1-on-1 thread. Sign in with Apple, then pair with exactly one other person using a 6-character code. The original Frog and Hailey profiles stay paired. Chat uses a private pair topic (message changes, reactions, presence, typing), `mark_read` / `heartbeat`, and signed URLs for the private `media` bucket. The pair screen copies your code, shares `flarmo://pair?code=ABC234`, and checks every few seconds in case the other person enters it first. Older `flarmalodebop://` invite links still open. An invite link fills in the code and waits for Pair.
 
 Long-press a message to react, reply, copy, edit, or unsend. Double-tap sends a heart. Search is the magnifying glass. Settings cycles appearance: Dusk, Dawn, or Match device. Native push is unchanged: tokens still go to `push_subscriptions` and `v2/supabase/functions/expo-push` sends them once a device exists. No Apple Developer account is required to build or run the app.
 

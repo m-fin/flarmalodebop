@@ -15,7 +15,7 @@ import { bop, honk, loadSoundPref, setSoundEnabled, soundEnabled } from '@/lib/s
 import type { Profile } from '@/lib/types';
 
 export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
-  const { signOut, unpair, deleteAccount, pairCode } = useAuth();
+  const { signOut, unpair, blockPartner, reportContent, deleteAccount, pairCode } = useAuth();
   const appearance = useAppearance();
   const chat = useChat(me, other);
   const [soundOn, setSoundOn] = useState(true);
@@ -126,6 +126,15 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
         unpair().then((message) => {
           if (!message) router.replace('/pair');
         });
+      }}
+      onBlock={() => {
+        blockPartner().then((message) => {
+          if (!message) router.replace('/pair');
+        });
+      }}
+      onReport={async (reason, messageId) => {
+        const message = await reportContent(reason, undefined, messageId);
+        if (message) throw new Error(message);
       }}
       onSignOut={() => {
         unregisterPush(me.id)

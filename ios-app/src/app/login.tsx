@@ -87,6 +87,9 @@ export default function LoginScreen() {
         <Text accessibilityRole="link" onPress={() => router.push('/privacy')} style={styles.legal}>
           Privacy policy
         </Text>
+        <Text accessibilityRole="link" onPress={() => Linking.openURL('https://github.com/m-fin/flarmo/issues')} style={styles.legal}>
+          Contact support
+        </Text>
       </View>
     </View>
   );
