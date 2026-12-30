@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { BUCKET, ROOM } from '@/lib/config';
+import { BUCKET } from '@/lib/config';
+import { pairRoom } from '@/lib/pairing';
+import { partnerStatusLabel } from '@/lib/presence';
 import { supabase } from '@/lib/supabase';
+import { syncPartnerPresenceWidget } from '@/lib/meetupWidget';
 import { likePattern, nextReactions } from '@/lib/thread';
 import { asMessage, asReaction, oneRow, type Message, type MessageMeta, type Profile, type Reaction } from '@/lib/types';
 
@@ -14,12 +18,15 @@ type Handlers = {
 type MessageResult = { data: unknown[] | null; error: { message: string } | null };
 
 const FANCY_SELECT = '*, reply:reply_to(id, sender, kind, body)';
+const SHARE_PRESENCE_KEY = 'flarmo.sharePresence';
 
 export function useChat(me: Profile, other: Profile) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [otherRead, setOtherRead] = useState(other.last_read);
   const [online, setOnline] = useState(false);
+  const [lastSeen, setLastSeen] = useState<string | null>(null);
+  const [sharePresence, setSharePresenceState] = useState(true);
   const [typing, setTyping] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -28,6 +35,8 @@ export function useChat(me: Profile, other: Profile) {
   const handlers = useRef<Handlers>({});
   const channelRef = useRef<RealtimeChannel | null>(null);
   const typingSent = useRef(false);
+  const shareRef = useRef(true);
+  const lastSeenRef = useRef<string | null>(null);
   const oldestRef = useRef<number | null>(null);
   const newestRef = useRef(0);
   const loadingOlder = useRef(false);
@@ -102,10 +111,40 @@ export function useChat(me: Profile, other: Profile) {
     supabase.rpc('heartbeat').then(() => {}, () => {});
   }, []);
 
+  const applyPresenceState = useCallback((row: { share_presence?: boolean; partner_active_at?: string | null } | null) => {
+    if (!row || typeof row !== 'object') return;
+    if (typeof row.share_presence === 'boolean') {
+      shareRef.current = row.share_presence;
+      setSharePresenceState(row.share_presence);
+    }
+    const at = row.partner_active_at ?? null;
+    lastSeenRef.current = at;
+    setLastSeen(at);
+  }, []);
+
+  const refreshPresence = useCallback(async () => {
+    const { data, error } = await supabase.rpc('presence_state');
+    if (error || data == null) return;
+    const row = (Array.isArray(data) ? data[0] : data) as {
+      share_presence?: boolean;
+      partner_active_at?: string | null;
+    } | null;
+    applyPresenceState(row);
+  }, [applyPresenceState]);
+
+  const syncPresenceWidget = useCallback(() => {
+    const status = partnerStatusLabel({
+      online: online,
+      typing: false,
+      lastSeen: lastSeenRef.current,
+    });
+    void syncPartnerPresenceWidget(status.text ? { text: status.text, online: status.online } : null);
+  }, [online]);
+
   const fetchPage = useCallback(
     async (before?: number) =>
       readMessages((columns) => {
-        let query = supabase.from('messages').select(columns).order('id', { ascending: false }).limit(60);
+        let query = supabase.from('messages').select(columns).in('sender', [me.id, other.id]).order('id', { ascending: false }).limit(60);
         if (before) query = query.lt('id', before);
         return query;
       }).then((rows) => rows.reverse()),
@@ -123,11 +162,12 @@ export function useChat(me: Profile, other: Profile) {
       }
       const { data } = await supabase.from('profiles').select('last_read').eq('id', other.id).maybeSingle();
       if (data) setOtherRead(Number(data.last_read));
+      refreshPresence().catch(() => {});
       markRead();
     } catch {
       // The next poll retries. A dropped realtime channel shouldn't wipe the thread.
     }
-  }, [fetchPage, loadReactions, markRead, other.id, takeNovel]);
+  }, [fetchPage, loadReactions, markRead, other.id, refreshPresence, takeNovel]);
 
   useEffect(() => {
     let live = true;
@@ -170,7 +210,7 @@ export function useChat(me: Profile, other: Profile) {
       }
       const { data } = await supabase.auth.getSession();
       if (data.session?.access_token) await supabase.realtime.setAuth(data.session.access_token);
-      const next = supabase.channel(ROOM, {
+      const next = supabase.channel(pairRoom(me.id, other.id), {
         config: {
           private: true,
           presence: { key: me.id },
@@ -231,8 +271,10 @@ export function useChat(me: Profile, other: Profile) {
         .subscribe((status) => {
           if (stopped) return;
           if (status === 'SUBSCRIBED') {
-            next.track({ at: Date.now() }).catch(() => {});
+            if (shareRef.current) next.track({ at: Date.now() }).catch(() => {});
+            else next.untrack().catch(() => {});
             catchUp().catch(() => {});
+            refreshPresence().catch(() => {});
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             retry = setTimeout(() => {
               connect().catch(() => {});
@@ -243,16 +285,26 @@ export function useChat(me: Profile, other: Profile) {
 
     connect().catch(() => {});
     heartbeat();
+    refreshPresence().catch(() => {});
     const poll = setInterval(() => {
       if (AppState.currentState !== 'active') return;
       heartbeat();
+      refreshPresence().catch(() => {});
       catchUp().catch(() => {});
     }, 10000);
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         heartbeat();
         catchUp().catch(() => {});
-        channel?.track({ at: Date.now() }).catch(() => {});
+        refreshPresence().catch(() => {});
+        const live = channelRef.current;
+        if (!live || live.state !== 'joined') {
+          connect().catch(() => {});
+        } else if (shareRef.current) {
+          live.track({ at: Date.now() }).catch(() => {});
+        } else {
+          live.untrack().catch(() => {});
+        }
         scheduleRead();
       } else {
         channel?.untrack().catch(() => {});
@@ -273,15 +325,45 @@ export function useChat(me: Profile, other: Profile) {
       if (channel) supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [catchUp, heartbeat, markRead, me.id, other.id, takeNovel]);
+  }, [catchUp, heartbeat, markRead, me.id, other.id, refreshPresence, takeNovel]);
 
   const sendTyping = useCallback(
     (on: boolean) => {
+      if (!shareRef.current) {
+        if (typingSent.current) {
+          typingSent.current = false;
+          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { user: me.id, on: false } });
+        }
+        return;
+      }
       if (typingSent.current === on) return;
       typingSent.current = on;
       channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { user: me.id, on } });
     },
     [me.id],
+  );
+
+  const setSharePresence = useCallback(
+    (on: boolean) => {
+      shareRef.current = on;
+      setSharePresenceState(on);
+      void AsyncStorage.setItem(SHARE_PRESENCE_KEY, on ? '1' : '0');
+      supabase.rpc('set_share_presence', { p_on: on }).then(() => {}, () => {});
+      const channel = channelRef.current;
+      if (on) {
+        if (AppState.currentState === 'active') {
+          heartbeat();
+          channel?.track({ at: Date.now() }).catch(() => {});
+        }
+      } else {
+        channel?.untrack().catch(() => {});
+        if (typingSent.current) {
+          typingSent.current = false;
+          channel?.send({ type: 'broadcast', event: 'typing', payload: { user: me.id, on: false } });
+        }
+      }
+    },
+    [heartbeat, me.id],
   );
 
   const withReply = useCallback((message: Message) => {
@@ -368,7 +450,7 @@ export function useChat(me: Profile, other: Profile) {
       const pattern = likePattern(query);
       if (!pattern) return [];
       return readMessages((columns) =>
-        supabase.from('messages').select(columns).ilike('body', pattern).order('id', { ascending: false }).limit(40),
+        supabase.from('messages').select(columns).in('sender', [me.id, other.id]).ilike('body', pattern).order('id', { ascending: false }).limit(40),
       );
     },
     [readMessages],
@@ -378,7 +460,7 @@ export function useChat(me: Profile, other: Profile) {
     async (id: number) => {
       if (ids.current.has(id)) return;
       const rows = await readMessages((columns) =>
-        supabase.from('messages').select(columns).gte('id', Math.max(1, id - 20)).order('id', { ascending: true }).limit(50),
+        supabase.from('messages').select(columns).in('sender', [me.id, other.id]).gte('id', Math.max(1, id - 20)).order('id', { ascending: true }).limit(50),
       );
       replaceAll(rows);
       focusedRef.current = true;
@@ -411,17 +493,39 @@ export function useChat(me: Profile, other: Profile) {
     }
   }, [fetchPage, loadReactions, takeNovel]);
 
+  useEffect(() => {
+    let live = true;
+    AsyncStorage.getItem(SHARE_PRESENCE_KEY)
+      .then((value) => {
+        if (!live || value !== '0' && value !== '1') return;
+        const on = value === '1';
+        shareRef.current = on;
+        setSharePresenceState(on);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    syncPresenceWidget();
+  }, [online, lastSeen, syncPresenceWidget]);
+
   return {
     messages,
     reactions,
     otherRead,
     online,
+    lastSeen,
+    sharePresence,
     typing,
     hasMore,
     loading,
     focused,
     setHandlers,
     sendTyping,
+    setSharePresence,
     sendText,
     sendFile,
     editMessage,

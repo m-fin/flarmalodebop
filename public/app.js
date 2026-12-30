@@ -329,13 +329,13 @@ function updatePushUI() {
   if (!state.vapid) { btn.disabled = true; note.textContent = 'Notifications aren’t set up on the server.'; return; }
   if (!('PushManager' in window) || !('Notification' in window)) {
     note.textContent = /iPhone|iPad/.test(navigator.userAgent) && !standalone
-      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmalodebop from there, then turn notifications on.'
+      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmo from there, then turn notifications on.'
       : 'This browser doesn’t support notifications.';
     btn.disabled = true; return;
   }
   btn.disabled = false;
   if (Notification.permission === 'granted') { btn.textContent = '🔔 Notifications on — send a test'; note.textContent = 'You’ll get a ping when a new message lands while the app is closed.'; }
-  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmalodebop.'; }
+  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmo.'; }
   else { btn.textContent = '🔔 Turn on notifications'; note.textContent = ''; }
 }
 $('#pushBtn').onclick = async () => {

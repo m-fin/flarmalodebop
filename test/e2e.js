@@ -33,7 +33,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await say(hailey, '🪿');
   // voice note from hailey (fake mic)
   await hailey.click('#micBtn'); await sleep(2600); await hailey.click('#recSend'); await sleep(1500);
-  await say(frog, 'that’s the one. Flarmalodebop forever ♫');
+  await say(frog, 'that’s the one. Flarmo forever ♫');
   await sleep(800);
   const count = async p => p.$$eval('#list .msg', e => e.length);
   console.log('messages frog/hailey:', await count(frog), await count(hailey));

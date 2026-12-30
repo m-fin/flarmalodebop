@@ -1,5 +1,5 @@
 -- =====================================================================
--- Lock down an existing Flarmalodebop database.
+-- Lock down an existing Flarmo database.
 -- Safe to re-run. Does not rewrite, delete, or lock messages or media.
 --
 -- Fresh installs already get this from v2/supabase/setup.sql.
@@ -29,7 +29,7 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if new.email is null or lower(new.email) not in (select email from public.allowed_members) then
-    raise exception 'Flarmalodebop is invite-only';
+    raise exception 'Flarmo is invite-only';
   end if;
   return new;
 end $$;

@@ -1,5 +1,5 @@
 'use strict';
-// Flarmalodebop v2 — static frontend on Supabase (auth + Postgres + Realtime + Storage).
+// Flarmo v2 — static frontend on Supabase (auth + Postgres + Realtime + Storage).
 const $ = s => document.querySelector(s);
 const CFG = window.FLARM_CONFIG || {};
 const EMAIL = { frog: 'frog@flarmalodebop.app', hailey: 'hailey@flarmalodebop.app' };
@@ -142,7 +142,7 @@ async function boot() {
     const profiles = check(await sb.from('profiles').select('*'));
     state.me = profiles.find(p => p.id === session.user.id);
     state.other = profiles.find(p => p.id !== session.user.id);
-    if (!state.me || !state.other) { await sb.auth.signOut(); return showLogin('This account isn’t part of Flarmalodebop.'); }
+    if (!state.me || !state.other) { await sb.auth.signOut(); return showLogin('This account isn’t part of Flarmo.'); }
     state.otherRead = state.other.last_read;
     showChat();
   } catch (e) { console.error(e); showLogin(); }
@@ -210,25 +210,33 @@ async function loadReactions(ids) {
 }
 
 // ---------- realtime: postgres changes + presence + broadcast typing ----------
+let connectBusy = false;
 async function connect() {
-  if (state.room) await sb.removeChannel(state.room);
-  await sb.realtime.setAuth();
-  const room = sb.channel(ROOM, { config: { private: true, presence: { key: state.me.id }, broadcast: { self: false } } });
-  state.room = room;
-  room
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onIncoming(normalize(p.new)))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, p => { if (upsertMsg(normalize(p.new))) render(); })
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => { if (p.old && forgetMessage(p.old.id)) render(); })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => applyReactionEvent(p))
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, p => { if (p.new.id === state.other.id) { state.otherRead = p.new.last_read; renderReceipt(); } })
-    .on('broadcast', { event: 'typing' }, ({ payload }) => { if (payload.user !== state.me.id) showTyping(payload.on); })
-    .on('presence', { event: 'sync' }, () => setPresence(Object.keys(room.presenceState()).includes(state.other.id)))
-    .subscribe(async status => {
-      if (status === 'SUBSCRIBED') { await room.track({ at: Date.now() }); catchUp(); }
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        setTimeout(() => { if (state.room === room && room.state !== 'joined') connect(); }, 3000);
-      }
-    });
+  if (state.preview || !sb || !state.me) return;
+  if (connectBusy) return;
+  connectBusy = true;
+  try {
+    if (state.room) await sb.removeChannel(state.room);
+    await sb.realtime.setAuth();
+    const room = sb.channel(ROOM, { config: { private: true, presence: { key: state.me.id }, broadcast: { self: false } } });
+    state.room = room;
+    room
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onIncoming(normalize(p.new)))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, p => { if (upsertMsg(normalize(p.new))) render(); })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => { if (p.old && forgetMessage(p.old.id)) render(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => applyReactionEvent(p))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, p => { if (p.new.id === state.other.id) { state.otherRead = p.new.last_read; renderReceipt(); } })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => { if (payload.user !== state.me.id) showTyping(payload.on); })
+      .on('presence', { event: 'sync' }, () => setPresence(Object.keys(room.presenceState()).includes(state.other.id)))
+      .subscribe(async status => {
+        if (status === 'SUBSCRIBED') { await room.track({ at: Date.now() }); catchUp(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setTimeout(() => { if (state.room === room && room.state !== 'joined') connect(); }, 3000);
+        }
+      });
+  } finally {
+    connectBusy = false;
+  }
 }
 function onIncoming(m) {
   if (state.focused) return;
@@ -259,6 +267,7 @@ function onForeground() {
 }
 document.addEventListener('visibilitychange', () => { if (!state.preview && chatVisible()) onForeground(); });
 window.addEventListener('focus', () => { if (!state.preview && chatVisible()) onForeground(); });
+window.addEventListener('pageshow', () => { if (!state.preview && chatVisible()) onForeground(); });
 window.addEventListener('online', () => { if (state.me && !state.preview) { connect(); catchUp(); heartbeat(); } });
 // Poll so messages and read receipts still land if the private realtime channel drops.
 setInterval(() => {
@@ -797,13 +806,13 @@ function updatePushUI() {
   if (!vapid) { btn.disabled = true; note.textContent = 'Notifications aren’t set up yet.'; return; }
   if (!('PushManager' in window) || !('Notification' in window)) {
     note.textContent = /iPhone|iPad/.test(navigator.userAgent) && !standalone
-      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmalodebop from there, then turn notifications on.'
+      ? 'On iPhone: tap Share → Add to Home Screen, open Flarmo from there, then turn notifications on.'
       : 'This browser doesn’t support notifications.';
     btn.disabled = true; return;
   }
   btn.disabled = false;
   if (Notification.permission === 'granted') { btn.textContent = '🔔 Notifications on (tap to refresh)'; note.textContent = 'You’ll get a ping when a new message lands while the app is closed.'; }
-  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmalodebop.'; }
+  else if (Notification.permission === 'denied') { btn.textContent = '🔕 Notifications blocked'; note.textContent = 'Turn them back on in iPhone Settings → Notifications → Flarmo.'; }
   else { btn.textContent = '🔔 Turn on notifications'; note.textContent = ''; }
 }
 $('#pushBtn').onclick = async () => {

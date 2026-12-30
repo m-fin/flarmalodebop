@@ -342,7 +342,7 @@
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Flarmalodebop//Daily Restaurant Meetup//EN',
+      'PRODID:-//Flarmo//Daily Restaurant Meetup//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
@@ -352,7 +352,7 @@
       'DTEND:' + icsClock(meetup.day, meetup.end),
       'SUMMARY:' + icsEscape('Daily Restaurant Meetup — ' + normalizeSpot(meetup.spot)),
       'LOCATION:' + icsEscape(normalizeSpot(meetup.spot)),
-      'DESCRIPTION:' + icsEscape(ride ? 'Ride: ' + ride : 'Confirmed in Flarmalodebop'),
+      'DESCRIPTION:' + icsEscape(ride ? 'Ride: ' + ride : 'Confirmed in Flarmo'),
       'END:VEVENT',
       'END:VCALENDAR',
     ];

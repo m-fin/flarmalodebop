@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Flarmalodebop",
-  "short_name": "Flarmalodebop",
+  "name": "Flarmo",
+  "short_name": "Flarmo",
   "description": "A tiny private place for two.",
   "start_url": "/?source=pwa",
   "scope": "/",

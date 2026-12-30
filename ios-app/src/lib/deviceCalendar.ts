@@ -4,7 +4,7 @@ import { dateFromMeetup, type Meetup } from '@/lib/calendar';
 
 export async function addMeetupToDeviceCalendar(meetup: Meetup): Promise<void> {
   if (Platform.OS === 'web') {
-    throw new Error('Download the .ics file from the web app, or open Flarmo on iPhone to add it.');
+    throw new Error('Download the .ics file from the web app, or open Flarmo on your phone to add it.');
   }
   const permission = await requestCalendarPermissions(true);
   if (!permission.granted) throw new Error('Calendar access is off — allow it in Settings');
@@ -15,7 +15,7 @@ export async function addMeetupToDeviceCalendar(meetup: Meetup): Promise<void> {
     startDate,
     endDate,
     location: meetup.spot,
-    notes: meetup.ride ? `Ride: ${meetup.ride}` : 'Confirmed in Flarmalodebop',
+    notes: meetup.ride ? `Ride: ${meetup.ride}` : 'Confirmed in Flarmo',
   };
   try {
     const calendar = getDefaultCalendarSync();
@@ -24,7 +24,7 @@ export async function addMeetupToDeviceCalendar(meetup: Meetup): Promise<void> {
   } catch {
     const calendars = await getCalendars(EntityTypes.EVENT);
     const calendar = calendars.find((item) => item.allowsModifications) ?? calendars[0];
-    if (!calendar) throw new Error('No calendar is available on this iPhone');
+    if (!calendar) throw new Error('No calendar is available on this phone');
     await calendar.createEvent(details);
   }
 }

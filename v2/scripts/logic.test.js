@@ -328,12 +328,28 @@ test('the app icon is an opaque 1024 square for TestFlight', () => {
   assert.equal(app.expo.version, '1.0.0');
   assert.match(app.expo.ios.infoPlist.NSCalendarsUsageDescription, /restaurant meetup/i);
   assert.match(app.expo.ios.infoPlist.NSCalendarsWriteOnlyAccessUsageDescription, /restaurant meetup/i);
-  assert.ok(app.expo.ios.entitlements['com.apple.security.application-groups'].includes('group.app.flarmalodebop.ios'));
+  assert.deepEqual(app.expo.ios.entitlements['com.apple.developer.applesignin'], ['Default']);
+  assert.equal(app.expo.ios.usesAppleSignIn, true);
+  assert.ok(app.expo.plugins.includes('expo-apple-authentication'));
   assert.ok(app.expo.plugins.some((plugin) => plugin === '@bacons/apple-targets' || (Array.isArray(plugin) && plugin[0] === 'expo-calendar')));
   const widget = fs.readFileSync(path.join(__dirname, '..', '..', 'ios-app', 'targets', 'meetup', 'MeetupWidget.swift'), 'utf8');
   assert.match(widget, /TodaysMeetup/);
-  assert.match(widget, /group\.app\.flarmalodebop\.ios/);
-  assert.match(widget, /Today's Restaurant Meetup/);
+  assert.match(widget, /Flarmo meetup/);
+  assert.equal(app.expo.name, 'Flarmo');
+});
+
+test('moderation migration adds block and report without dropping accounts', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261230070000_moderation_block_report.sql'), 'utf8');
+  assert.match(migration, /create table if not exists public\.user_blocks/);
+  assert.match(migration, /create table if not exists public\.content_reports/);
+  assert.match(migration, /function public\.block_partner/);
+  assert.match(migration, /function public\.report_content/);
+  assert.match(migration, /function public\.list_blocked/);
+  assert.match(migration, /You cannot pair with that person/);
+  assert.match(migration, /delete from storage\.objects/);
+  assert.doesNotMatch(migration, /drop table/i);
+  assert.doesNotMatch(migration, /delete from public\.messages/i);
+  assert.doesNotMatch(migration, /delete from public\.profiles/i);
 });
 
 test('shared calendar migration is additive and keeps accounts and messages', () => {

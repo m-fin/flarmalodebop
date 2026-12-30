@@ -34,7 +34,7 @@ export async function notificationStatus(): Promise<'granted' | 'denied' | 'unde
 /** Saves this device's Expo token in push_subscriptions. Web push rows stay untouched. */
 export async function syncPushToken(userId: string, request: boolean): Promise<{ ok: boolean; message: string }> {
   if (Platform.OS === 'web') {
-    return { ok: false, message: 'Notifications turn on in the iPhone app.' };
+    return { ok: false, message: 'Notifications turn on in the phone app.' };
   }
   const current = await Notifications.getPermissionsAsync();
   let status = current.status;
@@ -49,7 +49,9 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
       ok: false,
       message:
         status === 'denied'
-          ? 'Turn them back on in iPhone Settings → Notifications → Flarmalodebop.'
+          ? Platform.OS === 'ios'
+            ? 'Turn them back on in iPhone Settings → Notifications → Flarmo.'
+            : 'Turn them back on in Android Settings → Apps → Flarmo → Notifications.'
           : 'Notifications stay off until you allow them.',
     };
   }

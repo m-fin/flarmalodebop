@@ -1,4 +1,4 @@
-# Flarmalodebop on TestFlight
+# Flarmo on TestFlight
 
 The iPhone app lives in `ios-app/`. Bundle id `app.flarmalodebop.ios`, version `1.0.0`, build number `1` (EAS production auto-increments the build). The icon at `ios-app/assets/icon.png` is an opaque 1024×1024 PNG with no alpha channel. It talks to the same private Supabase project as the web app (`https://bpovuwrgvfzdeihpnssv.supabase.co`). Passwords stay out of the repo.
 
@@ -17,7 +17,7 @@ Do this once the Apple Developer Program enrollment for **Matthew Finley** (acco
 ## 2. Create the App Store Connect record
 
 1. App Store Connect → **Apps** → **+** → **New App**.
-2. Platforms: **iOS**. Name: **Flarmalodebop**. Primary language: **English (U.S.)**.
+2. Platforms: **iOS**. Name: **Flarmo**. Primary language: **English (U.S.)**.
 3. Bundle ID: if `app.flarmalodebop.ios` is not in the menu yet, leave this step until after the first `eas build` (EAS can register the identifier). Then come back and create the app. Or register it first under [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) → **+** → App IDs → App → bundle id `app.flarmalodebop.ios`, enable **Push Notifications**.
 4. SKU: `flarmalodebop-ios`. User Access: **Full Access**.
 5. Support URL: the live web app. Privacy Policy URL: `https://<your-web-host>/privacy.html` (the file is `v2/public/privacy.html`). App Store Connect requires that URL before an external TestFlight group and before App Review. The same policy is linked from the app’s sign-in screen and settings.
@@ -65,7 +65,7 @@ npx eas-cli@latest build -p ios --profile production --auto-submit
 
 1. App Store Connect → the app → **TestFlight**. Wait until the build finishes processing (usually a few minutes, sometimes longer).
 2. **Internal testing** (no Beta App Review): the Account Holder can install immediately. To add Hailey, **Users and Access** → **+** → invite her Apple ID with a role such as **Marketing** or **Developer** → she accepts → TestFlight → internal group → add her. Internal testers must be App Store Connect users. An Individual team can invite users; it still has only one Account Holder.
-3. On each iPhone: install Apple’s **TestFlight** app → open the invite → Install **Flarmalodebop**.
+3. On each iPhone: install Apple’s **TestFlight** app → open the invite → Install **Flarmo**.
 4. First launch: pick 🐸 Frog or 🌸 Hailey, enter the password you already share (it is not in this repo), then ⋯ → **Turn on notifications** → Allow. Push tokens are issued on a real device. The simulator will not register one.
 
 External testing (anyone with a public link, including someone who is not an App Store Connect user) requires a short Beta App Review and a privacy policy URL. Internal testing is the direct path for the two of you.

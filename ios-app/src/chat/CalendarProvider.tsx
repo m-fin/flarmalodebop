@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { AppState } from 'react-native';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { pairRoom } from '@/lib/pairing';
 import {
   applyCalendarChange,
   bannerCopy,
@@ -70,7 +71,7 @@ function remember(setState: (fn: (prev: CalendarState) => CalendarState) => void
   );
 }
 
-export function CalendarProvider({ me, children }: { me: Profile | null; children: ReactNode }) {
+export function CalendarProvider({ me, other, children }: { me: Profile | null; other?: Profile | null; children: ReactNode }) {
   const [calendar, setCalendar] = useState<CalendarState>(emptyCalendar());
   const [ready, setReady] = useState(false);
 
@@ -106,7 +107,7 @@ export function CalendarProvider({ me, children }: { me: Profile | null; childre
       await load();
       if (stopped) return;
       await supabase.realtime.setAuth();
-      channel = supabase.channel('flarm:calendar', { config: { private: true } });
+      channel = supabase.channel(other ? pairRoom(me.id, other.id, 'calendar') : 'flarm:cal:unpaired', { config: { private: true } });
       channel
         .on('postgres_changes', { event: '*', schema: 'public', table: 'work_shifts' }, (payload) => {
           setCalendar((prev) => applyCalendarChange(prev, { ...payload, table: 'work_shifts' }));
@@ -135,7 +136,7 @@ export function CalendarProvider({ me, children }: { me: Profile | null; childre
       appState.remove();
       if (channel) supabase.removeChannel(channel);
     };
-  }, [load, me]);
+  }, [load, me, other]);
 
   useEffect(() => {
     const meetup = todaysConfirmed(calendar.meetups, todayIso());
