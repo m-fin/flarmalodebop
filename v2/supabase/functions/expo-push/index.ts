@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
         body,
         sound: "default",
         priority: "high",
+        channelId: "messages",
         data: { messageId: message.id },
       }))),
     });

@@ -1,6 +1,6 @@
 # Flarmo ♫
 
-A private messenger for exactly two people. The product name is Flarmo. This GitHub repo, the iOS bundle id `app.flarmalodebop.ios`, and the Expo slug stay `flarmalodebop` so existing URLs and installs keep working. Warm musical theme, live text, photos, voice notes, reactions, replies, edits, search, and read receipts. It runs as a web app you can install on an iPhone home screen, and as an Expo app you can open in Expo Go today and ship to TestFlight when an Apple Developer account is ready.
+A private messenger for exactly two people. The product name is Flarmo. This GitHub repo, the iOS bundle id `app.flarmalodebop.ios`, the Android package `app.flarmalodebop`, and the Expo slug stay `flarmalodebop` so existing URLs and installs keep working. Warm musical theme, live text, photos, voice notes, reactions, replies, edits, search, and read receipts. It runs as a web app you can install on an iPhone or Android home screen, and as an Expo app you can open in Expo Go on either phone. TestFlight and Google Play still need the matching developer accounts.
 
 The sample shots below are fixture threads used to build the UI, not a real conversation.
 
@@ -14,7 +14,7 @@ Replace those with your own App Store screenshots before you submit. A 6.7-inch 
 
 - Node.js 22 or newer
 - A [Supabase](https://supabase.com) project of your own
-- For a store build later: an [Apple Developer](https://developer.apple.com) account and an Expo account. Expo Go does not need either.
+- For a store build later: an [Apple Developer](https://developer.apple.com) account, a [Google Play](https://play.google.com/console) developer account, and an Expo account. Expo Go does not need any of those.
 
 ## Point it at your Supabase project
 
@@ -26,7 +26,7 @@ Replace those with your own App Store screenshots before you submit. A 6.7-inch 
 
 The publishable key is designed to live in the app. The service-role key, database password, member passwords, and the VAPID private key are not. See [SECURITY.md](SECURITY.md) and [`.env.example`](.env.example).
 
-Privacy policy for the web app and for App Store Connect: `/privacy.html` on the deployed site (source: [`v2/public/privacy.html`](v2/public/privacy.html)).
+Privacy policy for the web app, App Store Connect, and Google Play: `/privacy.html` on the deployed site (source: [`v2/public/privacy.html`](v2/public/privacy.html)).
 
 ## Run the web app
 
@@ -37,13 +37,13 @@ cd v2/public
 python3 -m http.server 8793 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:8793 . To install it on an iPhone, serve that folder over HTTPS (Vercel is the path in [`v2/DEPLOY_STEPS.md`](v2/DEPLOY_STEPS.md)), then in Safari use Share → Add to Home Screen. The manifest, 192 and 512 icons, maskable icon, and service worker are what make it installable. Push notifications on iOS need 16.4 or newer and the home-screen icon, plus the optional `push` edge function.
+Open http://127.0.0.1:8793 . To install it, serve that folder over HTTPS (Vercel is the path in [`v2/DEPLOY_STEPS.md`](v2/DEPLOY_STEPS.md)). On iPhone, Safari → Share → Add to Home Screen. On Android, Chrome → menu → Install app or Add to Home screen. The manifest, 192 and 512 icons, maskable icon, and service worker are what make it installable. Push notifications on iPhone need iOS 16.4 or newer and the home-screen icon. Android Chrome can allow web push without installing. Both need the optional `push` edge function.
 
 There is also an older Node server in the repo root (`server.js`, SQLite, no Supabase). `npm install` then `node setup.js` and `./run.sh`. New installs should use `v2/`.
 
-## Run the iOS app in Expo Go
+## Run the phone app in Expo Go
 
-No Apple account required.
+No Apple or Google Play account required. Chat, photos, and voice notes work in Expo Go. Adding a meetup to the phone calendar needs a development build, because Expo Go does not include `expo-calendar`. Native push on Android also needs a development or store build; Expo Go on Android cannot receive those pushes.
 
 ```bash
 cd ios-app
@@ -51,21 +51,22 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with the iPhone camera and open the project in Expo Go. `npx expo start --ios` needs a Mac. `npm run web` runs the same UI in a browser.
+Scan the QR code with the iPhone camera, or open it in Expo Go on Android. `npx expo start --ios` needs a Mac. `npm run web` runs the same UI in a browser.
 
 ```bash
 npm test
 npm run typecheck
 ```
 
-## TestFlight and the App Store
+## TestFlight, the App Store, and Google Play
 
-Bundle id `app.flarmalodebop.ios`. Icons and the splash screen are already in `ios-app/assets`. [`ios-app/eas.json`](ios-app/eas.json) has `development` (simulator), `preview` (internal device), and `production` (App Store / TestFlight) profiles. Step-by-step, including the privacy policy URL, is in [`ios-app/TESTFLIGHT.md`](ios-app/TESTFLIGHT.md).
+iPhone bundle id `app.flarmalodebop.ios`. Android package `app.flarmalodebop`. Icons and the splash screen are already in `ios-app/assets`. [`ios-app/eas.json`](ios-app/eas.json) has `development`, `preview` (an Android APK you can install directly), and `production` (App Store / TestFlight, or a Play app bundle) profiles. iPhone steps are in [`ios-app/TESTFLIGHT.md`](ios-app/TESTFLIGHT.md). Android steps are in [`ios-app/PLAY.md`](ios-app/PLAY.md).
 
 ```bash
 cd ios-app
 npx eas-cli@latest build -p ios --profile production
 npx eas-cli@latest submit -p ios --profile production --latest
+npx eas-cli@latest build -p android --profile preview
 ```
 
 `eas init` writes `extra.eas.projectId` into `app.json`. That id is not a secret. Do not put the Apple password or the Supabase service-role key in the app.

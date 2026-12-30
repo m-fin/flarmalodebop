@@ -3,6 +3,10 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 
+const ANDROID_CHANNEL = 'messages';
+// expo-notifications re-exports AndroidImportance, but the value is the stable enum member HIGH.
+const ANDROID_IMPORTANCE_HIGH = 6;
+
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -17,6 +21,22 @@ if (Platform.OS !== 'web') {
 export function projectId(): string | null {
   const id = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   return typeof id === 'string' && id.length > 0 ? id : null;
+}
+
+function blockedMessage(): string {
+  if (Platform.OS === 'android') return 'Turn them back on in Android Settings → Apps → Flarmo → Notifications.';
+  return 'Turn them back on in iPhone Settings → Notifications → Flarmo.';
+}
+
+/** Android 13 will not show the permission prompt until a channel exists. */
+async function ensureAndroidChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
+    name: 'Messages',
+    importance: ANDROID_IMPORTANCE_HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: '#FF5E8A',
+  });
 }
 
 export async function clearBadge(): Promise<void> {
@@ -34,8 +54,9 @@ export async function notificationStatus(): Promise<'granted' | 'denied' | 'unde
 /** Saves this device's Expo token in push_subscriptions. Web push rows stay untouched. */
 export async function syncPushToken(userId: string, request: boolean): Promise<{ ok: boolean; message: string }> {
   if (Platform.OS === 'web') {
-    return { ok: false, message: 'Notifications turn on in the iPhone app.' };
+    return { ok: false, message: 'Notifications turn on in the phone app, or in the installed web app.' };
   }
+  await ensureAndroidChannel();
   const current = await Notifications.getPermissionsAsync();
   let status = current.status;
   if (status !== 'granted' && request) {
@@ -47,10 +68,7 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
   if (status !== 'granted') {
     return {
       ok: false,
-      message:
-        status === 'denied'
-          ? 'Turn them back on in iPhone Settings → Notifications → Flarmo.'
-          : 'Notifications stay off until you allow them.',
+      message: status === 'denied' ? blockedMessage() : 'Notifications stay off until you allow them.',
     };
   }
   const id = projectId();

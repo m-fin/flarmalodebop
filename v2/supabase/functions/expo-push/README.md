@@ -1,6 +1,6 @@
 # expo-push
 
-Sends an iPhone notification through the [Expo push API](https://docs.expo.dev/push-notifications/sending-notifications/) when a row is inserted into `public.messages`.
+Sends an iPhone or Android notification through the [Expo push API](https://docs.expo.dev/push-notifications/sending-notifications/) when a row is inserted into `public.messages`. Android delivery needs FCM credentials on the Expo project. See [`ios-app/PLAY.md`](../../../ios-app/PLAY.md).
 
 No database migration. The app stores tokens in the existing `push_subscriptions` table:
 
@@ -23,4 +23,4 @@ Row Level Security already lets each member read and write only their own rows. 
    - **Events:** Insert only
    - **Type:** Supabase Edge Functions → function `expo-push`, method POST, timeout 5000 ms
    - **HTTP Headers:** `x-flarm-secret` = the `FLARM_WEBHOOK_SECRET` value
-5. On each iPhone, after a TestFlight install: sign in → ⋯ → **Turn on notifications**. That writes the token. A message sent while that phone is backgrounded for more than 40 seconds should arrive as a notification.
+5. On each phone, after a TestFlight or Play install: sign in → ⋯ → **Turn on notifications**. That writes the token. A message sent while that phone is backgrounded for more than 40 seconds should arrive as a notification. Expo Go on Android cannot receive these pushes; use a development or store build.
