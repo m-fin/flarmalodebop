@@ -884,11 +884,11 @@ $pub$;
 drop policy if exists "flarm members receive" on realtime.messages;
 create policy "flarm members receive" on realtime.messages
   for select to authenticated
-  using ((select private.is_member()) and (select realtime.topic()) in ('flarm:room', 'flarm:calendar'));
+  using ((select private.is_member()) and (select realtime.topic()) in ('flarm:room', 'flarm:calendar', 'flarm:calls'));
 drop policy if exists "flarm members send" on realtime.messages;
 create policy "flarm members send" on realtime.messages
   for insert to authenticated
-  with check ((select private.is_member()) and (select realtime.topic()) in ('flarm:room', 'flarm:calendar'));
+  with check ((select private.is_member()) and (select realtime.topic()) in ('flarm:room', 'flarm:calendar', 'flarm:calls'));
 
 alter table public.work_shifts force row level security;
 alter table public.shift_days_off force row level security;

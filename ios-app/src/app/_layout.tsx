@@ -11,6 +11,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { CalendarProvider } from '@/chat/CalendarProvider';
+import { CallProvider } from '@/chat/CallProvider';
+import { CallOverlay } from '@/components/CallOverlay';
 import { pairCodeFromUrl } from '@/lib/pairing';
 import { rememberPendingPairCode } from '@/lib/pendingPair';
 import { ThemeProvider, useTheme } from '@/lib/theme';
@@ -77,6 +79,7 @@ function Root() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <CalendarProvider me={me} other={other}>
+      <CallProvider>
       <PairLinkCatcher />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg }, animation: 'fade' }}>
         <Stack.Screen name="index" />
@@ -87,6 +90,8 @@ function Root() {
         <Stack.Screen name="preview" />
         <Stack.Screen name="privacy" options={{ animation: 'slide_from_right' }} />
       </Stack>
+      <CallOverlay />
+      </CallProvider>
       </CalendarProvider>
     </View>
   );
