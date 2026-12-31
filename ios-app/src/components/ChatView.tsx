@@ -615,7 +615,7 @@ export function ChatView(props: Props) {
         }
         onSignOut={() => {
           setSettings(false);
-          Alert.alert('Sign out of Flarmo?', 'You can sign back in with Apple on this iPhone.', [
+          Alert.alert('Sign out of Flarmo?', Platform.OS === 'android' ? 'You can sign back in with your password.' : 'You can sign back in with Apple on this iPhone.', [
             { text: 'Stay', style: 'cancel' },
             { text: 'Sign out', style: 'destructive', onPress: props.onSignOut },
           ]);

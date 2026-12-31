@@ -19,6 +19,11 @@ export function projectId(): string | null {
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
+export const PUSH_DENIED_MESSAGE =
+  Platform.OS === 'android'
+    ? 'Turn them back on in Settings → Apps → Flarmo → Notifications.'
+    : 'Turn them back on in iPhone Settings → Notifications → Flarmo.';
+
 export async function clearBadge(): Promise<void> {
   if (Platform.OS === 'web') return;
   await Notifications.setBadgeCountAsync(0).catch(() => {});
@@ -26,6 +31,7 @@ export async function clearBadge(): Promise<void> {
 
 export async function notificationStatus(): Promise<'granted' | 'denied' | 'undetermined' | 'web'> {
   if (Platform.OS === 'web') return 'web';
+  if (Platform.OS === 'android' && !projectId()) return 'undetermined';
   const current = await Notifications.getPermissionsAsync();
   if (current.status === 'granted' || current.status === 'denied') return current.status;
   return 'undetermined';
@@ -35,6 +41,9 @@ export async function notificationStatus(): Promise<'granted' | 'denied' | 'unde
 export async function syncPushToken(userId: string, request: boolean): Promise<{ ok: boolean; message: string }> {
   if (Platform.OS === 'web') {
     return { ok: false, message: 'Notifications turn on in the iPhone app.' };
+  }
+  if (Platform.OS === 'android' && !projectId()) {
+    return { ok: false, message: 'Push notifications are not set up for this Android build yet.' };
   }
   const current = await Notifications.getPermissionsAsync();
   let status = current.status;
@@ -49,7 +58,7 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
       ok: false,
       message:
         status === 'denied'
-          ? 'Turn them back on in iPhone Settings → Notifications → Flarmo.'
+          ? PUSH_DENIED_MESSAGE
           : 'Notifications stay off until you allow them.',
     };
   }

@@ -57,7 +57,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "export:ios": "expo export --platform ios",
-    "test": "node --experimental-strip-types --test src/lib/logic.test.mjs src/lib/calendar.test.mjs src/lib/pairing.test.mjs src/lib/presence.test.mjs",
+    "test": "node --experimental-strip-types --test src/lib/logic.test.mjs src/lib/calendar.test.mjs src/lib/pairing.test.mjs src/lib/presence.test.mjs src/lib/invitedAccounts.test.mjs",
     "lint": "expo lint"
   },
   "private": true

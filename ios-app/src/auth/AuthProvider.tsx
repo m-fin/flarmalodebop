@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
+import { isInvitedEmail, normalizeInvitedEmail } from '@/lib/invitedAccounts';
 import { displayNameFromApple, isPairCode, normalizePairCode } from '@/lib/pairing';
 import { secureStorage } from '@/lib/secureStorage';
 import { supabase } from '@/lib/supabase';
@@ -22,6 +23,7 @@ type AuthValue = {
   pairError: string | null;
   appleAvailable: boolean;
   signInWithApple: () => Promise<string | null>;
+  signInWithPassword: (email: string, password: string) => Promise<string | null>;
   redeemPairCode: (code: string) => Promise<string | null>;
   unpair: () => Promise<string | null>;
   blockPartner: () => Promise<string | null>;
@@ -204,6 +206,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [appleAvailable, applyPair]);
 
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
+    if (Platform.OS !== 'android') return 'Password sign-in is only available on Android.';
+    const normalized = normalizeInvitedEmail(email);
+    if (!isInvitedEmail(normalized)) return 'Use one of the two Flarmo accounts.';
+    if (!password) return 'Enter the password.';
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
+      if (error || !data.session) {
+        const message = error?.message ?? 'Could not sign in.';
+        return /invalid/i.test(message) ? 'That password does not match this account.' : message;
+      }
+      await applySession(data.session);
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : 'Could not sign in.';
+    }
+  }, [applySession]);
+
   const refreshPair = useCallback(async () => {
     if (!session) return;
     const pair = await fetchPair();
@@ -258,7 +281,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    // Android shares its accounts with the web app, so only end this device's session.
+    await supabase.auth.signOut(Platform.OS === 'android' ? { scope: 'local' } : undefined);
     setSession(null);
     clearPair();
   }, [clearPair]);
@@ -284,6 +308,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pairError,
       appleAvailable,
       signInWithApple,
+      signInWithPassword,
       redeemPairCode,
       unpair,
       blockPartner,
@@ -292,7 +317,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       refreshPair,
     }),
-    [ready, session, me, other, pairCode, pairError, appleAvailable, signInWithApple, redeemPairCode, unpair, blockPartner, reportContent, signOut, deleteAccount, refreshPair],
+    [ready, session, me, other, pairCode, pairError, appleAvailable, signInWithApple, signInWithPassword, redeemPairCode, unpair, blockPartner, reportContent, signOut, deleteAccount, refreshPair],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

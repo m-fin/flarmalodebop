@@ -1,8 +1,16 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRIVACY_SECTIONS, PRIVACY_UPDATED } from '@/lib/privacy';
 import { palette, useTheme } from '@/lib/theme';
+
+const ANDROID_ACCOUNTS =
+  'On Android, the original two Flarmo accounts sign in with a name and password. The login provider holds the email address and password hash. ';
+
+function sectionBody(section: { title: string; body: string }): string {
+  if (Platform.OS !== 'android' || section.title !== 'Accounts and pairing') return section.body;
+  return ANDROID_ACCOUNTS + section.body.replace('You sign in with Apple.', 'On iPhone you sign in with Apple.');
+}
 
 export default function PrivacyScreen() {
   const theme = useTheme();
@@ -20,7 +28,7 @@ export default function PrivacyScreen() {
       {PRIVACY_SECTIONS.map((section) => (
         <View key={section.title}>
           <Text style={[styles.heading, { color: theme.text }]}>{section.title}</Text>
-          <Text style={[styles.body, { color: theme.text }]}>{section.body}</Text>
+          <Text style={[styles.body, { color: theme.text }]}>{sectionBody(section)}</Text>
         </View>
       ))}
     </ScrollView>

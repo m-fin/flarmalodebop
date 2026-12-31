@@ -9,7 +9,7 @@ import { appearanceLabel } from '@/lib/thread';
 import { useAppearance } from '@/lib/theme';
 import { hapticReceive, hapticSend } from '@/lib/haptics';
 import { preparePhoto, uploadFile } from '@/lib/media';
-import { clearBadge, notificationStatus, syncPushToken, unregisterPush } from '@/lib/push';
+import { clearBadge, notificationStatus, PUSH_DENIED_MESSAGE, syncPushToken, unregisterPush } from '@/lib/push';
 import { signedUrl } from '@/lib/signedUrl';
 import { bop, honk, loadSoundPref, setSoundEnabled, soundEnabled } from '@/lib/sounds';
 import type { Profile } from '@/lib/types';
@@ -62,7 +62,7 @@ export function LiveChat({ me, other }: { me: Profile; other: Profile }) {
         setPushNote(result.message);
       } else if (status === 'denied') {
         setPushLabel('Notifications blocked');
-        setPushNote('Turn them back on in iPhone Settings → Notifications → Flarmo.');
+        setPushNote(PUSH_DENIED_MESSAGE);
       }
     });
   }, [me.id]);
