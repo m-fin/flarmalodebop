@@ -325,7 +325,7 @@ test('the app icon is an opaque 1024 square for TestFlight', () => {
   assert.equal(chunks.includes('tRNS'), false);
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'ios-app', 'app.json'), 'utf8'));
   assert.equal(app.expo.ios.bundleIdentifier, 'app.flarmalodebop.ios');
-  assert.equal(app.expo.version, '1.0.0');
+  assert.equal(app.expo.version, '1.0.1');
   assert.match(app.expo.ios.infoPlist.NSCalendarsUsageDescription, /restaurant meetup/i);
   assert.match(app.expo.ios.infoPlist.NSCalendarsWriteOnlyAccessUsageDescription, /restaurant meetup/i);
   assert.ok(app.expo.ios.entitlements['com.apple.security.application-groups'].includes('group.app.flarmalodebop.ios'));
