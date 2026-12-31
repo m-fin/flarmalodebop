@@ -18,6 +18,7 @@ import {
   type ShiftInput,
 } from '@/lib/calendar';
 import { syncMeetupWidget } from '@/lib/meetupWidget';
+import { pairChannel } from '@/lib/config';
 import type { Profile } from '@/lib/types';
 
 type ProposeInput = { day: string; start: number; end: number; spot: string; ride: string };
@@ -70,7 +71,7 @@ function remember(setState: (fn: (prev: CalendarState) => CalendarState) => void
   );
 }
 
-export function CalendarProvider({ me, children }: { me: Profile | null; children: ReactNode }) {
+export function CalendarProvider({ me, other, children }: { me: Profile | null; other: Profile | null; children: ReactNode }) {
   const [calendar, setCalendar] = useState<CalendarState>(emptyCalendar());
   const [ready, setReady] = useState(false);
 
@@ -106,7 +107,8 @@ export function CalendarProvider({ me, children }: { me: Profile | null; childre
       await load();
       if (stopped) return;
       await supabase.realtime.setAuth();
-      channel = supabase.channel('flarm:calendar', { config: { private: true } });
+      if (!other) return;
+      channel = supabase.channel(pairChannel('flarm:cal', me.id, other.id), { config: { private: true } });
       channel
         .on('postgres_changes', { event: '*', schema: 'public', table: 'work_shifts' }, (payload) => {
           setCalendar((prev) => applyCalendarChange(prev, { ...payload, table: 'work_shifts' }));
@@ -135,7 +137,7 @@ export function CalendarProvider({ me, children }: { me: Profile | null; childre
       appState.remove();
       if (channel) supabase.removeChannel(channel);
     };
-  }, [load, me]);
+  }, [load, me, other]);
 
   useEffect(() => {
     const meetup = todaysConfirmed(calendar.meetups, todayIso());

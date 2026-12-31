@@ -3,7 +3,11 @@
 const $ = s => document.querySelector(s);
 const CFG = window.FLARM_CONFIG || {};
 const EMAIL = { frog: 'frog@flarmalodebop.app', hailey: 'hailey@flarmalodebop.app' };
-const ROOM = 'flarm:room';
+function pairChannel(kind) {
+  const a = String(state.me.id);
+  const b = String(state.other.id);
+  return kind + ':' + (a < b ? a : b) + ':' + (a < b ? b : a);
+}
 const BUCKET = 'media';
 const L = window.FlarmLogic;
 const C = window.FlarmCalendar;
@@ -213,7 +217,7 @@ async function loadReactions(ids) {
 async function connect() {
   if (state.room) await sb.removeChannel(state.room);
   await sb.realtime.setAuth();
-  const room = sb.channel(ROOM, { config: { private: true, presence: { key: state.me.id }, broadcast: { self: false } } });
+  const room = sb.channel(pairChannel('flarm:pair'), { config: { private: true, presence: { key: state.me.id }, broadcast: { self: false } } });
   state.room = room;
   room
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => onIncoming(normalize(p.new)))
@@ -291,7 +295,7 @@ function applyCalendar(p, table) {
 async function connectCalendar() {
   if (state.preview || !sb) return;
   if (state.calendarRoom) await sb.removeChannel(state.calendarRoom);
-  const room = sb.channel('flarm:calendar', { config: { private: true } });
+  const room = sb.channel(pairChannel('flarm:cal'), { config: { private: true } });
   state.calendarRoom = room;
   room
     .on('postgres_changes', { event: '*', schema: 'public', table: 'work_shifts' }, p => applyCalendar(p, 'work_shifts'))
