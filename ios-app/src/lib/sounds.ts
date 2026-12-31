@@ -45,8 +45,16 @@ async function ensure(): Promise<void> {
   }
 }
 
+let held = false;
+
+/** Chat sounds reconfigure the audio session, which would cut off a live call. */
+export function setChatSoundsHeld(on: boolean): void {
+  held = on;
+  if (!on) ready = false;
+}
+
 async function play(kind: 'in' | 'out' | 'honk'): Promise<void> {
-  if (!enabled) return;
+  if (!enabled || held) return;
   try {
     await ensure();
     const player = players?.[kind];

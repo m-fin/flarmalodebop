@@ -1,7 +1,10 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCall } from '@/chat/CallProvider';
 import { CallVideo } from '@/components/CallVideo';
+import { formatDuration } from '@/lib/calls/types';
 import { palette, useTheme } from '@/lib/theme';
 
 export function CallOverlay() {
@@ -9,6 +12,17 @@ export function CallOverlay() {
   const insets = useSafeAreaInsets();
   const call = useCall();
   const phase = call.snapshot.phase;
+  const open = phase !== 'idle';
+  const [now, setNow] = useState(() => Date.now());
+  const since = call.snapshot.connectedAt ?? null;
+  useEffect(() => {
+    if (open) Keyboard.dismiss();
+  }, [open]);
+  useEffect(() => {
+    if (!since) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [since]);
   if (phase === 'idle') {
     if (!call.missed && !call.note) return null;
     return (
@@ -19,7 +33,7 @@ export function CallOverlay() {
           </Pressable>
         ) : null}
         {call.note ? (
-          <Pressable onPress={() => {}} style={[styles.banner, { backgroundColor: theme.card }]}>
+          <Pressable accessibilityLabel={`${call.note}. Dismiss`} onPress={call.clearNote} style={[styles.banner, { backgroundColor: theme.card }]}>
             <Text style={[styles.bannerText, { color: theme.text }]}>{call.note}</Text>
           </Pressable>
         ) : null}
@@ -30,26 +44,36 @@ export function CallOverlay() {
   const incoming = phase === 'incoming';
   const video = call.snapshot.kind === 'video';
   const status =
-    phase === 'outgoing' ? 'Calling…'
+    phase === 'outgoing' ? (call.snapshot.ringing ? 'Ringing…' : 'Calling…')
     : phase === 'incoming' ? (video ? 'Incoming video call' : 'Incoming call')
     : phase === 'connecting' ? 'Connecting…'
     : phase === 'reconnecting' ? 'Reconnecting…'
-    : phase === 'ended' ? endLabel(call.snapshot.endReason)
-    : call.snapshot.usingRelay ? 'Connected through relay'
-    : 'Connected';
+    : phase === 'ended' ? endLabel(call.snapshot.endReason, call.snapshot.role === 'caller')
+    : `${since ? formatDuration(now - since) : 'Connected'}${call.snapshot.weak ? ' · Weak connection' : ''}`;
 
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen">
+    <Layer>
       <View style={[styles.screen, { backgroundColor: palette.plumDeep, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
         {video ? (
           <View style={styles.videoStage}>
-            <CallVideo stream={call.remoteStream} />
-            <View style={styles.localPip}>
-              <CallVideo stream={call.localStream} mirror muted />
-            </View>
+            {call.remoteStream ? (
+              <>
+                <CallVideo stream={call.remoteStream} />
+                {call.snapshot.cameraOff ? null : (
+                  <View style={styles.localPip}>
+                    <CallVideo stream={call.localStream} mirror={call.snapshot.frontCamera !== false} muted front />
+                  </View>
+                )}
+              </>
+            ) : (
+              <CallVideo stream={call.localStream} mirror={call.snapshot.frontCamera !== false} muted />
+            )}
           </View>
         ) : (
           <View style={styles.voiceStage}>
+            {Platform.OS === 'web' && call.remoteStream ? (
+              <View style={{ width: 0, height: 0 }}><CallVideo stream={call.remoteStream} /></View>
+            ) : null}
             <Text style={styles.avatar}>{call.snapshot.remoteName.slice(0, 1) || '♪'}</Text>
           </View>
         )}
@@ -61,35 +85,48 @@ export function CallOverlay() {
               <Round label="Decline" color="#ff4d6d" onPress={() => void call.decline()} />
               <Round label="Accept" color={palette.mint} onPress={() => void call.accept()} />
             </>
-          ) : (
+          ) : phase === 'ended' ? null : (
             <>
               <Round label={call.snapshot.muted ? 'Unmute' : 'Mute'} color="#5b4a6a" onPress={() => call.setMuted(!call.snapshot.muted)} />
-              <Round label={call.snapshot.speaker ? 'Earpiece' : 'Speaker'} color="#5b4a6a" onPress={() => call.setSpeaker(!call.snapshot.speaker)} />
+              {Platform.OS === 'web' ? null : (
+                <Round label={call.snapshot.speaker ? 'Speaker off' : 'Speaker'} color="#5b4a6a" onPress={() => call.setSpeaker(!call.snapshot.speaker)} />
+              )}
               {video ? (
                 <Round label={call.snapshot.cameraOff ? 'Camera on' : 'Camera off'} color="#5b4a6a" onPress={() => call.setCameraOff(!call.snapshot.cameraOff)} />
+              ) : null}
+              {video && Platform.OS !== 'web' && !call.snapshot.cameraOff ? (
+                <Round label="Flip" color="#5b4a6a" onPress={call.flipCamera} />
               ) : null}
               <Round label="End" color="#ff4d6d" onPress={call.hangup} />
             </>
           )}
         </View>
       </View>
-    </Modal>
+    </Layer>
   );
+}
+
+/** iOS refuses a second root modal while a sheet is open, so draw above every window layer. */
+function Layer({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'ios') return <FullWindowOverlay>{children}</FullWindowOverlay>;
+  return <Modal visible animationType="fade" presentationStyle="fullScreen" statusBarTranslucent onRequestClose={() => {}}>{children}</Modal>;
 }
 
 function Round({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} style={[styles.round, { backgroundColor: color }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.round, { backgroundColor: color }]}>
       <Text style={styles.roundText}>{label}</Text>
     </Pressable>
   );
 }
 
-function endLabel(reason: string | null): string {
+function endLabel(reason: string | null, caller: boolean): string {
+  if (reason === 'missed' && caller) return 'No answer';
+  if (reason === 'replaced') return 'Answered on another device';
   if (reason === 'declined') return 'Call declined';
   if (reason === 'missed') return 'Missed call';
   if (reason === 'busy') return 'Busy';
-  if (reason === 'failed') return 'Call dropped';
+  if (reason === 'failed') return 'Call couldn’t connect';
   if (reason === 'permission') return 'Permission needed';
   return 'Call ended';
 }

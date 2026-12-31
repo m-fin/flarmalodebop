@@ -15,19 +15,27 @@ function injectSwift(contents) {
       `${boot}\n    return super.application(application, didFinishLaunchingWithOptions: launchOptions)`,
     );
   } else {
-    next += `\n${boot}\n`;
+    throw new Error('withVoipPush: could not find where to start PushKit in AppDelegate.swift');;
   }
+  next = `import PushKit\nimport CallKit\nimport AVFoundation\n` + next
   next += `
 
 // ${MARKER}
-import PushKit
-import CallKit
 
 final class FlarmoVoipPush: NSObject, PKPushRegistryDelegate {
   static let shared = FlarmoVoipPush()
   private var registry: PKPushRegistry?
 
   func start() {
+    RNCallKeep.setup([
+      "appName": "Flarmo",
+      "handleType": "generic",
+      "supportsVideo": true,
+      "maximumCallGroups": 1,
+      "maximumCallsPerCallGroup": 1,
+      "includesCallsInRecents": false,
+      "audioSession": ["categoryOptions": 0x4 | 0x20, "mode": AVAudioSession.Mode.voiceChat.rawValue],
+    ])
     let registry = PKPushRegistry(queue: DispatchQueue.main)
     registry.delegate = self
     registry.desiredPushTypes = [.voIP]
@@ -42,7 +50,9 @@ final class FlarmoVoipPush: NSObject, PKPushRegistryDelegate {
 
   func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
     let data = payload.dictionaryPayload
-    let uuidRaw = (data["uuid"] as? String) ?? (data["callId"] as? String) ?? UUID().uuidString
+    let raw = (data["uuid"] as? String) ?? (data["callId"] as? String) ?? ""
+    // iOS kills the app if a VoIP push is not reported to CallKit.
+    let uuidRaw = (UUID(uuidString: raw) ?? UUID()).uuidString
     let caller = (data["callerName"] as? String) ?? "Flarmo"
     let video = ((data["kind"] as? String) ?? "") == "video"
     RNVoipPushNotificationManager.didReceiveIncomingPush(with: payload, forType: type.rawValue)
@@ -60,6 +70,12 @@ final class FlarmoVoipPush: NSObject, PKPushRegistryDelegate {
       payload: data,
       withCompletionHandler: completion
     )
+    // Stop ringing even if JavaScript never starts.
+    let id = uuidRaw.lowercased()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 50) {
+      let call = CXCallObserver().calls.first { $0.uuid.uuidString.lowercased() == id }
+      if let call, !call.hasConnected, !call.hasEnded { RNCallKeep.endCall(withUUID: id, reason: 3) }
+    }
   }
 }
 `;
@@ -76,7 +92,6 @@ module.exports = function withVoipPush(config) {
     const modes = new Set(config.modResults.UIBackgroundModes ?? []);
     modes.add('audio');
     modes.add('voip');
-    modes.add('remote-notification');
     config.modResults.UIBackgroundModes = [...modes];
     return config;
   });

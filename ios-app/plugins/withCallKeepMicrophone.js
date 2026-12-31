@@ -19,6 +19,7 @@ module.exports = function withCallKeepMicrophone(config) {
       app.service.push(service);
     }
     service.$['android:foregroundServiceType'] = 'phoneCall|microphone';
+    service.$['android:label'] = 'Flarmo';
     return config;
   });
 };

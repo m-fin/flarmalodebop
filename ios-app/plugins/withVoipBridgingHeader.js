@@ -2,7 +2,7 @@ const { withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
-const HEADER = `#import <RNVoipPushNotificationManager.h>
+const HEADER = `#import <RNVoipPushNotification/RNVoipPushNotificationManager.h>
 #import <RNCallKeep/RNCallKeep.h>
 `;
 
@@ -29,7 +29,8 @@ module.exports = function withVoipBridgingHeader(config) {
     for (const key of Object.keys(configurations)) {
       const item = configurations[key];
       if (typeof item !== 'object' || !item.buildSettings) continue;
-      if (item.buildSettings.PRODUCT_NAME) {
+      // Only the app target: the widget extension has no CallKit pods.
+      if (String(item.buildSettings.PRODUCT_NAME ?? '').replace(/"/g, '') === name) {
         item.buildSettings.SWIFT_OBJC_BRIDGING_HEADER = `"${header}"`;
       }
     }

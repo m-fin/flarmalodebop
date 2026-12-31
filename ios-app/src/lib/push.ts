@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
+import { unregisterVoip } from '@/lib/calls/voip';
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
@@ -71,7 +72,7 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
   }
   const token = (await Notifications.getExpoPushTokenAsync({ projectId: id })).data;
   const { error } = await supabase.from('push_subscriptions').upsert(
-    { endpoint: token, user_id: userId, sub: { type: 'expo', token } },
+    { endpoint: token, user_id: userId, sub: { type: 'expo', token, platform: Platform.OS } },
     { onConflict: 'endpoint' },
   );
   if (error) return { ok: false, message: error.message };
@@ -80,6 +81,7 @@ export async function syncPushToken(userId: string, request: boolean): Promise<{
 
 export async function unregisterPush(userId: string): Promise<void> {
   if (Platform.OS === 'web') return;
+  await unregisterVoip(userId).catch(() => {});
   const id = projectId();
   if (!id) return;
   try {

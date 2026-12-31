@@ -107,6 +107,7 @@ export function ChatView(props: Props) {
   const theme = useTheme();
   const calendar = useCalendar();
   const calls = useCall();
+  const inCall = calls.snapshot.phase !== 'idle';
   const meetupBanner = bannerCopy(calendar.todayMeetup);
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
@@ -136,6 +137,9 @@ export function ChatView(props: Props) {
   const started = useRef(0);
   const stopping = useRef(false);
   const player = useAudioPlayer(null, { updateInterval: 120 });
+  useEffect(() => {
+    if (inCall) player.pause();
+  }, [inCall, player]);
   const status = useAudioPlayerStatus(player);
   const [voiceId, setVoiceId] = useState<number | null>(null);
   const recorder = useAudioRecorder(VOICE_OPTIONS);
@@ -389,12 +393,16 @@ export function ChatView(props: Props) {
             </View>
           ) : null}
         </View>
-        <Pressable accessibilityLabel="Voice call" onPress={() => void calls.place('audio')} style={styles.iconBtn}>
-          <Text style={styles.icon}>📞</Text>
-        </Pressable>
-        <Pressable accessibilityLabel="Video call" onPress={() => void calls.place('video')} style={styles.iconBtn}>
-          <Text style={styles.icon}>📹</Text>
-        </Pressable>
+        {calls.available ? (
+          <>
+            <Pressable accessibilityLabel="Voice call" onPress={() => void calls.place('audio')} style={styles.iconBtn}>
+              <Text style={styles.icon}>📞</Text>
+            </Pressable>
+            <Pressable accessibilityLabel="Video call" onPress={() => void calls.place('video')} style={styles.iconBtn}>
+              <Text style={styles.icon}>📹</Text>
+            </Pressable>
+          </>
+        ) : null}
         {props.onOpenCalendar ? (
           <Pressable accessibilityLabel="Shared calendar" onPress={props.onOpenCalendar} style={styles.iconBtn}>
             <Text style={styles.icon}>📅</Text>

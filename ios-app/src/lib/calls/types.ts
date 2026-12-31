@@ -18,17 +18,24 @@ export type CallEndReason =
   | 'permission'
   | 'replaced';
 
-export type CallSignal =
-  | { type: 'invite'; callId: string; uuid: string; from: string; kind: CallKind; callerName: string }
-  | { type: 'ringing'; callId: string; from: string }
-  | { type: 'accept'; callId: string; from: string }
-  | { type: 'decline'; callId: string; from: string }
-  | { type: 'busy'; callId: string; from: string }
-  | { type: 'hangup'; callId: string; from: string; reason: CallEndReason }
-  | { type: 'offer'; callId: string; from: string; sdp: { type: string; sdp?: string } }
-  | { type: 'answer'; callId: string; from: string; sdp: { type: string; sdp?: string } }
-  | { type: 'ice'; callId: string; from: string; candidate: { candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null } }
-  | { type: 'restart'; callId: string; from: string };
+export type Sdp = { type: string; sdp?: string };
+export type Candidate = { candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null };
+
+/** `device` tells two phones signed in to the same account apart. `to` targets one device. */
+type Envelope = { callId: string; from: string; device?: string; to?: string };
+
+export type CallSignal = Envelope & (
+  | { type: 'invite'; uuid: string; kind: CallKind; callerName: string }
+  | { type: 'ringing' }
+  | { type: 'accept' }
+  | { type: 'decline' }
+  | { type: 'busy' }
+  | { type: 'hangup'; reason: CallEndReason }
+  | { type: 'offer'; sdp: Sdp; gen?: number }
+  | { type: 'answer'; sdp: Sdp; gen?: number }
+  | { type: 'ice'; candidate?: Candidate; candidates?: Candidate[] }
+  | { type: 'restart' }
+);
 
 export type IceServer = {
   urls: string | string[];
@@ -49,18 +56,21 @@ export type CallSnapshot = {
   endReason: CallEndReason | null;
   iceState: string;
   usingRelay: boolean;
+  ringing?: boolean;
+  connectedAt?: number | null;
+  frontCamera?: boolean;
+  weak?: boolean;
 };
 
 export const RING_TIMEOUT_MS = 45_000;
-export const RECONNECT_GIVE_UP_MS = 20_000;
+export const RECONNECT_GIVE_UP_MS = 30_000;
+export const CONNECT_TIMEOUT_MS = 30_000;
+export const RETRY_MS = 2_500;
+export const SYNC_MS = 5_000;
 
 export function callTopic(meId: string, otherId: string): string {
   const [lo, hi] = meId < otherId ? [meId, otherId] : [otherId, meId];
   return `flarm:call:${lo}:${hi}`;
-}
-
-export function legacyCallTopic(): string {
-  return 'flarm:calls';
 }
 
 export function newCallId(): string {
@@ -86,7 +96,7 @@ export function mediaConstraints(kind: CallKind): { audio: Record<string, boolea
 
 export function defaultIceServers(): IceServer[] {
   return [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
   ];
 }
 
@@ -103,4 +113,57 @@ export function iceServersFromEnv(env: Record<string, string | undefined> = {}):
 
 export function missedCallCopy(kind: CallKind, name: string): string {
   return kind === 'video' ? `Missed video call from ${name}` : `Missed call from ${name}`;
+}
+
+/** Drops entries WebRTC would reject. One bad entry makes the whole RTCPeerConnection throw. */
+export function cleanIceServers(value: unknown): IceServer[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const row = item as { urls?: unknown; username?: unknown; credential?: unknown };
+    const list = (Array.isArray(row.urls) ? row.urls : [row.urls])
+      .filter((url): url is string => typeof url === 'string')
+      .map((url) => url.trim());
+    const username = typeof row.username === 'string' ? row.username : '';
+    const credential = typeof row.credential === 'string' ? row.credential : '';
+    const out: IceServer[] = [];
+    const stun = list.filter((url) => /^stuns?:\S+$/.test(url));
+    const turn = list.filter((url) => /^turns?:\S+$/.test(url));
+    if (stun.length) out.push({ urls: stun });
+    if (turn.length && username && credential) out.push({ urls: turn, username, credential });
+    return out;
+  });
+}
+
+export function hasTurn(servers: IceServer[]): boolean {
+  return servers.some((server) => Boolean(server.username));
+}
+
+/** Adds Opus in-band FEC and caps the bitrate so voice holds up on weak mobile links. */
+export function tuneOpus(sdp: string): string {
+  const match = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp);
+  if (!match) return sdp;
+  const line = new RegExp(`(a=fmtp:${match[1]} )([^\\r\\n]*)`);
+  return sdp.replace(line, (_all, head: string, params: string) => {
+    const map = new Map(params.split(';').filter(Boolean).map((p) => {
+      const [k, v = ''] = p.trim().split('=');
+      return [k, v] as [string, string];
+    }));
+    map.set('useinbandfec', '1');
+    map.set('maxaveragebitrate', '40000');
+    return head + [...map].map(([k, v]) => `${k}=${v}`).join(';');
+  });
+}
+
+/** When both people call each other at once, the lower id's call wins on both phones. */
+export function winsGlare(meId: string, otherId: string): boolean {
+  return meId < otherId;
+}
+
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
