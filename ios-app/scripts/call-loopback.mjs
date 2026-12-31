@@ -2,6 +2,10 @@
  * Two-client WebRTC loopback in Chromium.
  * Uses the same media constraints and STUN list as the app.
  * Optional TURN: set TURN_URL, TURN_USERNAME, TURN_CREDENTIAL.
+ * FORCE_RELAY=1 sets iceTransportPolicy to relay and requires a relay pair.
+ *
+ * Local coturn must allow loopback peers, or CREATE_PERMISSION to 127.0.0.1
+ * fails with 403 Forbidden IP after a relay candidate is allocated.
  */
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -30,6 +34,7 @@ const { port } = server.address();
 const url = `http://127.0.0.1:${port}/`;
 
 const wantVideo = process.env.VIDEO === '1';
+const forceRelay = process.env.FORCE_RELAY === '1';
 const browser = await chromium.launch({
   args: [
     '--use-fake-ui-for-media-stream',
@@ -44,18 +49,9 @@ const hailey = await context.newPage();
 await frog.goto(url);
 await hailey.goto(url);
 
-const frogRun = frog.evaluate(async ({ iceServers, forceRelay, wantVideo }) => {
+const runPeer = (page, role) => page.evaluate(async ({ iceServers, forceRelay, wantVideo, role }) => {
   const bc = new BroadcastChannel('flarmo-loopback');
-  const wait = (type) => new Promise((resolve) => {
-    const on = (event) => {
-      if (event.data?.type === type) {
-        bc.removeEventListener('message', on);
-        resolve(event.data);
-      }
-    };
-    bc.addEventListener('message', on);
-  });
-
+  const pending = [];
   const local = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     video: wantVideo ? { width: 320, height: 240 } : false,
@@ -66,81 +62,118 @@ const frogRun = frog.evaluate(async ({ iceServers, forceRelay, wantVideo }) => {
   });
   local.getTracks().forEach((track) => pc.addTrack(track, local));
   const candidates = [];
-  pc.onicecandidate = (event) => {
-    if (event.candidate) {
-      candidates.push(event.candidate.candidate);
-      bc.postMessage({ type: 'ice-a', candidate: event.candidate.toJSON() });
+  const addIce = async (candidate) => {
+    if (!candidate) return;
+    if (!pc.remoteDescription) {
+      pending.push(candidate);
+      return;
     }
+    await pc.addIceCandidate(candidate);
   };
-  bc.addEventListener('message', async (event) => {
-    if (event.data?.type === 'answer') await pc.setRemoteDescription(event.data.sdp);
-    if (event.data?.type === 'ice-b' && event.data.candidate) await pc.addIceCandidate(event.data.candidate);
-  });
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  bc.postMessage({ type: 'offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
-  await wait('answer');
-  const connected = await new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), 25000);
-    pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
-        clearTimeout(timer);
-        resolve(true);
-      }
-    };
-  });
-  const audio = local.getAudioTracks()[0];
-  const settings = audio.getSettings?.() ?? {};
-  local.getTracks().forEach((track) => track.stop());
-  pc.close();
-  bc.close();
-  return {
-    connected,
-    ice: pc.iceConnectionState,
-    echoCancellation: settings.echoCancellation ?? true,
-    noiseSuppression: settings.noiseSuppression ?? true,
-    video: local.getVideoTracks().length > 0,
-    relayCandidate: candidates.some((item) => item.includes(' relay ')),
-    candidates,
+  const flushIce = async () => {
+    while (pending.length) await addIce(pending.shift());
   };
-}, { iceServers, forceRelay: process.env.FORCE_RELAY === '1', wantVideo });
-
-const haileyRun = hailey.evaluate(async ({ iceServers, forceRelay, wantVideo }) => {
-  const bc = new BroadcastChannel('flarmo-loopback');
-  const local = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    video: wantVideo ? { width: 320, height: 240 } : false,
-  });
-  const pc = new RTCPeerConnection({
-    iceServers,
-    iceTransportPolicy: forceRelay ? 'relay' : 'all',
-  });
-  local.getTracks().forEach((track) => pc.addTrack(track, local));
   pc.onicecandidate = (event) => {
-    if (event.candidate) bc.postMessage({ type: 'ice-b', candidate: event.candidate.toJSON() });
+    if (!event.candidate) return;
+    candidates.push(event.candidate.candidate);
+    bc.postMessage({ type: `ice-${role}`, candidate: event.candidate.toJSON() });
   };
   bc.addEventListener('message', async (event) => {
-    if (event.data?.type === 'offer') {
-      await pc.setRemoteDescription(event.data.sdp);
+    const data = event.data || {};
+    if (role === 'hailey' && data.type === 'offer') {
+      await pc.setRemoteDescription(data.sdp);
+      await flushIce();
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       bc.postMessage({ type: 'answer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
     }
-    if (event.data?.type === 'ice-a' && event.data.candidate) await pc.addIceCandidate(event.data.candidate);
+    if (role === 'frog' && data.type === 'answer') {
+      await pc.setRemoteDescription(data.sdp);
+      await flushIce();
+    }
+    if (data.type === (role === 'frog' ? 'ice-hailey' : 'ice-frog')) await addIce(data.candidate);
   });
-  await new Promise((resolve) => setTimeout(resolve, 26000));
+  bc.postMessage({ type: `ready-${role}` });
+  if (role === 'frog') {
+    await new Promise((resolve) => {
+      const timer = setTimeout(resolve, 3000);
+      const onReady = (event) => {
+        if (event.data?.type === 'ready-hailey') {
+          bc.removeEventListener('message', onReady);
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+      bc.addEventListener('message', onReady);
+    });
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    bc.postMessage({ type: 'offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+  }
+  const connected = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), 20000);
+    const check = () => {
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        clearTimeout(timer);
+        resolve(true);
+      }
+    };
+    pc.addEventListener('connectionstatechange', check);
+    pc.addEventListener('iceconnectionstatechange', check);
+  });
+  if (connected) await new Promise((resolve) => setTimeout(resolve, 1200));
+  let inbound = null;
+  let pair = null;
+  const stats = await pc.getStats();
+  stats.forEach((row) => {
+    if (row.type === 'inbound-rtp' && (row.kind === 'audio' || row.kind === 'video') && (row.bytesReceived ?? 0) > (inbound?.bytesReceived ?? 0)) {
+      inbound = row;
+    }
+    if (row.type === 'candidate-pair' && row.nominated && row.state === 'succeeded') pair = row;
+  });
+  const localCand = pair ? stats.get(pair.localCandidateId) : null;
+  const remoteCand = pair ? stats.get(pair.remoteCandidateId) : null;
+  const audio = local.getAudioTracks()[0];
+  const settings = audio.getSettings?.() ?? {};
+  const result = {
+    role,
+    connected,
+    ice: pc.iceConnectionState,
+    conn: pc.connectionState,
+    echoCancellation: settings.echoCancellation ?? true,
+    noiseSuppression: settings.noiseSuppression ?? true,
+    video: local.getVideoTracks().length > 0,
+    relayCandidate: candidates.some((item) => item.includes(' relay ')),
+    localType: localCand?.candidateType ?? null,
+    remoteType: remoteCand?.candidateType ?? null,
+    bytesReceived: inbound?.bytesReceived ?? 0,
+    candidates,
+  };
   local.getTracks().forEach((track) => track.stop());
   pc.close();
   bc.close();
-}, { iceServers, forceRelay: process.env.FORCE_RELAY === '1', wantVideo });
+  return result;
+}, { iceServers, forceRelay, wantVideo, role });
 
-const [result] = await Promise.all([frogRun, haileyRun]);
+const [frogResult, haileyResult] = await Promise.all([runPeer(frog, 'frog'), runPeer(hailey, 'hailey')]);
 
 await browser.close();
 server.close();
 
-if (!result.connected) {
-  console.error('loopback failed', result);
+const bothConnected = frogResult.connected && haileyResult.connected;
+const relayPair = frogResult.localType === 'relay' && frogResult.remoteType === 'relay'
+  && haileyResult.localType === 'relay' && haileyResult.remoteType === 'relay';
+const media = frogResult.bytesReceived > 0 && haileyResult.bytesReceived > 0;
+const ok = bothConnected && media && (!forceRelay || relayPair);
+
+if (!ok) {
+  console.error('loopback failed', { frogResult, haileyResult, forceRelay, relayPair, media });
   process.exit(1);
 }
-console.log(JSON.stringify({ ok: true, ...result, turn: iceServers.length > 1 }, null, 2));
+console.log(JSON.stringify({
+  ok: true,
+  turn: iceServers.length > 1,
+  forceRelay,
+  frog: frogResult,
+  hailey: haileyResult,
+}, null, 2));
