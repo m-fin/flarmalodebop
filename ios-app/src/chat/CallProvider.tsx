@@ -6,6 +6,7 @@ import { CallEngine } from '@/lib/calls/engine';
 import { ensureCallNotifications } from '@/lib/calls/permissions';
 import { listenSystemCalls, setupSystemCalls } from '@/lib/calls/systemCall';
 import { registerVoipPush } from '@/lib/calls/voip';
+import { registerFcmPush } from '@/lib/calls/fcm';
 import { missedCallCopy, type CallKind, type CallSnapshot } from '@/lib/calls/types';
 import { supabase } from '@/lib/supabase';
 
@@ -80,6 +81,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
     const stopVoip = registerVoipPush(me.id, (payload) => {
       void engine.handleRemotePush(payload);
     });
+    let stopFcm = () => {};
+    void registerFcmPush(me.id).then((stop) => {
+      stopFcm = stop;
+    });
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void loadMissed(me.id, other.display).then((text) => {
@@ -95,6 +100,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       unsub();
       stopSystem();
       stopVoip();
+      stopFcm();
       app.remove();
       tap.remove();
       engine.stop();

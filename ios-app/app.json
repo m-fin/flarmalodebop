@@ -38,6 +38,7 @@
     },
     "android": {
       "package": "app.flarmalodebop",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#2A1240",

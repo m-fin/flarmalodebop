@@ -15,6 +15,6 @@ Enable Push Notifications and Background Modes (Voice over IP, Audio) on `app.fl
 
 ## Android
 
-Keep the existing Expo push token. For killed-app ringing, add FCM credentials in the Expo project and allow full-screen call notifications on the phone.
+The Android app registers a native FCM token as `sub.type = "fcm"`. Set the Edge Function secret `FCM_SERVICE_ACCOUNT_JSON` to the Firebase HTTP v1 service-account JSON. Keep `google-services.json` out of git and point the local Android build at it. Allow notifications and full-screen call notifications on the phone.
 
 The app invokes this function after it writes a `ringing` row to `public.calls`.

@@ -36,6 +36,13 @@ yarn-error.*
 !.env.example
 .env*.local
 
+# Firebase / push credentials stay on the Mac, never in git
+google-services.json
+google-services.json.*
+*-firebase-adminsdk-*.json
+AuthKey_*.p8
+metered.env
+
 # typescript
 *.tsbuildinfo
 

@@ -1,7 +1,9 @@
 // Incoming-call wakeups. Trigger from the app or a Database Webhook on public.calls INSERT.
 // iOS killed/background ringing needs APNs VoIP:
 //   APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID, APNS_P8
-// Android uses Expo push / FCM high-priority data. Expo needs the existing Expo tokens.
+// Android uses FCM HTTP v1 high-priority data:
+//   FCM_SERVICE_ACCOUNT_JSON
+// Expo push tokens still ring as a fallback.
 // JWT verification stays ON when the app invokes this function.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -56,6 +58,7 @@ Deno.serve(async (req) => {
 
   let voip = 0;
   let expo = 0;
+  let fcm = 0;
   for (const row of subs ?? []) {
     const sub = row.sub as { type?: string; token?: string };
     if (sub?.type === "apns-voip" && sub.token) {
@@ -68,13 +71,23 @@ Deno.serve(async (req) => {
       });
       if (ok) voip++;
     }
+    if (sub?.type === "fcm" && sub.token) {
+      const ok = await sendFcm(sub.token, {
+        flarm: "call",
+        callId: call.id,
+        uuid: call.id,
+        kind: call.kind,
+        callerName,
+      });
+      if (ok) fcm++;
+    }
     const expoToken = sub?.type === "expo" ? sub.token : (typeof row.endpoint === "string" && row.endpoint.startsWith("ExponentPushToken") ? row.endpoint : null);
     if (expoToken) {
       const ok = await sendExpo(expoToken, callerName, call);
       if (ok) expo++;
     }
   }
-  return json({ voip, expo });
+  return json({ voip, expo, fcm });
 });
 
 async function sendExpo(token: string, callerName: string, call: CallRow): Promise<boolean> {
@@ -94,6 +107,52 @@ async function sendExpo(token: string, callerName: string, call: CallRow): Promi
   });
   const jsonBody = await response.json().catch(() => null) as { data?: { status?: string } } | null;
   return jsonBody?.data?.status === "ok" || response.ok;
+}
+
+async function sendFcm(deviceToken: string, payload: Record<string, string>): Promise<boolean> {
+  const raw = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+  if (!raw) return false;
+  const account = JSON.parse(raw) as { client_email?: string; private_key?: string; project_id?: string };
+  if (!account.client_email || !account.private_key || !account.project_id) return false;
+  const access = await fcmAccessToken(account.client_email, account.private_key);
+  if (!access) return false;
+  const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${access}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      message: {
+        token: deviceToken,
+        android: { priority: "HIGH", ttl: "30s" },
+        data: payload,
+      },
+    }),
+  });
+  return response.ok;
+}
+
+async function fcmAccessToken(clientEmail: string, privateKey: string): Promise<string | null> {
+  const key = await importPKCS8(privateKey.replace(/\\n/g, "\n"), "RS256");
+  const jwt = await new SignJWT({ scope: "https://www.googleapis.com/auth/firebase.messaging" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" })
+    .setIssuer(clientEmail)
+    .setSubject(clientEmail)
+    .setAudience("https://oauth2.googleapis.com/token")
+    .setIssuedAt()
+    .setExpirationTime("1h")
+    .sign(key);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: jwt,
+    }),
+  });
+  const body = await response.json().catch(() => null) as { access_token?: string } | null;
+  return body?.access_token ?? null;
 }
 
 async function sendVoip(deviceToken: string, payload: Record<string, string>): Promise<boolean> {
