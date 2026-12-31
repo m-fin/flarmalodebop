@@ -43,6 +43,7 @@ import { PhotoRoll } from '@/components/PhotoRoll';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { SearchSheet } from '@/components/SearchSheet';
 import { SettingsSheet } from '@/components/SettingsSheet';
+import { useCall } from '@/chat/CallProvider';
 import type { GooseKind } from '@/lib/goose';
 
 const VOICE_OPTIONS = {
@@ -95,6 +96,7 @@ type Props = {
 export function ChatView(props: Props) {
   const theme = useTheme();
   const calendar = useCalendar();
+  const calls = useCall();
   const meetupBanner = bannerCopy(calendar.todayMeetup);
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
@@ -361,6 +363,12 @@ export function ChatView(props: Props) {
             <Text style={[styles.status, { color: theme.muted }]}>{props.online ? 'here now ♪' : 'away'}</Text>
           </View>
         </View>
+        <Pressable accessibilityLabel="Voice call" onPress={() => void calls.place('audio')} style={styles.iconBtn}>
+          <Text style={styles.icon}>📞</Text>
+        </Pressable>
+        <Pressable accessibilityLabel="Video call" onPress={() => void calls.place('video')} style={styles.iconBtn}>
+          <Text style={styles.icon}>📹</Text>
+        </Pressable>
         {props.onOpenCalendar ? (
           <Pressable accessibilityLabel="Shared calendar" onPress={props.onOpenCalendar} style={styles.iconBtn}>
             <Text style={styles.icon}>📅</Text>

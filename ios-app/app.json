@@ -3,36 +3,59 @@
     "name": "Flarmalodebop",
     "slug": "flarmalodebop",
     "scheme": "flarmalodebop",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "A tiny private messenger for two people.",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.flarmalodebop.ios",
-      "buildNumber": "1",
+      "buildNumber": "7",
+      "appleTeamId": "5L6NK453V3",
       "supportsTablet": false,
       "icon": "./assets/icon.png",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
-        "NSCameraUsageDescription": "Flarmalodebop uses the camera so you can take a picture to send.",
+        "UIBackgroundModes": ["audio", "voip", "remote-notification"],
+        "NSCameraUsageDescription": "Flarmo uses the camera so you can take a picture to send and so the other person can see you on a video call.",
         "NSPhotoLibraryUsageDescription": "Flarmalodebop uses your photos so you can send a picture.",
-        "NSMicrophoneUsageDescription": "Flarmalodebop uses the microphone so you can send voice notes.",
+        "NSMicrophoneUsageDescription": "Flarmo uses the microphone so you can send voice notes and talk on voice and video calls.",
+        "NSBluetoothAlwaysUsageDescription": "Flarmo uses Bluetooth so call audio can play through headphones and car Bluetooth.",
         "NSCalendarsUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar.",
         "NSCalendarsWriteOnlyAccessUsageDescription": "Flarmalodebop adds a confirmed restaurant meetup to your calendar."
       },
       "entitlements": {
-        "com.apple.security.application-groups": ["group.app.flarmalodebop.ios"]
+        "com.apple.security.application-groups": [
+          "group.app.flarmalodebop.ios"
+        ],
+        "aps-environment": "production"
       }
     },
     "android": {
       "package": "app.flarmalodebop",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#2A1240",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -58,16 +81,16 @@
         "expo-image-picker",
         {
           "photosPermission": "Flarmalodebop uses your photos so you can send a picture.",
-          "cameraPermission": "Flarmalodebop uses the camera so you can take a picture to send.",
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes."
+          "cameraPermission": "Flarmo uses the camera so you can take a picture to send and so the other person can see you on a video call.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes and talk on voice and video calls."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Flarmalodebop uses the microphone so you can send voice notes.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes and talk on voice and video calls.",
           "enableBackgroundRecording": false,
-          "enableBackgroundPlayback": false
+          "enableBackgroundPlayback": true
         }
       ],
       [
@@ -86,7 +109,18 @@
           "writeOnlyAccess": true
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Flarmo uses the camera so you can take a picture to send and so the other person can see you on a video call.",
+          "microphonePermission": "Flarmo uses the microphone so you can send voice notes and talk on voice and video calls."
+        }
+      ],
+      "@config-plugins/react-native-callkeep",
+      "./plugins/withCallKeepMicrophone",
+      "./plugins/withVoipPush",
+      "./plugins/withVoipBridgingHeader"
     ],
     "experiments": {
       "typedRoutes": true
