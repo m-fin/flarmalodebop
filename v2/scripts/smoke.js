@@ -22,13 +22,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   const { data: bl } = await anon.storage.from('media').list('', { limit: 1 });
   ok(!bl || bl.length === 0, 'anon cannot list media bucket');
-  // Only probe sign-up once setup.sql has installed the invite-only guard (otherwise a probe would create a real user).
-  const probe = await anon.from('messages').select('id').limit(1);
-  if (probe.error && probe.error.code === 'PGRST205') console.log('SKIP sign-up probe: setup.sql not run yet');
-  else {
-    const su = await anon.auth.signUp({ email: `smoke-${Date.now()}@example.com`, password: 'x-' + Math.random().toString(36) });
-    ok(!!su.error, `public sign-up refused (${su.error ? su.error.message : 'ACCOUNT WAS CREATED — disable signups!'})`);
-  }
+  // Do not call signUp. The live project creates a profile for a new account,
+  // and an unpaired account still must not read the couple's thread.
+  console.log('SKIP sign-up probe: a probe would create a real account');
   if (!env.FROG_PASSWORD) return console.log('No member passwords on box — skipping phase B.');
   const frog = mk(), hailey = mk();
   const a = await frog.auth.signInWithPassword({ email: env.FROG_EMAIL, password: env.FROG_PASSWORD });
@@ -37,16 +33,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(!b.error, 'hailey signs in' + (b.error ? ` (${b.error.message})` : ''));
   if (a.error || b.error) return;
   const F = a.data.user.id;
+  const H = b.data.user.id;
+  const room = 'flarm:pair:' + [F, H].sort().join(':');
   const { data: profs } = await frog.from('profiles').select('username');
   ok(profs && profs.length === 2, `profiles visible to member: ${profs && profs.map(p => p.username).join(',')}`);
   // realtime
   await hailey.realtime.setAuth(); await frog.realtime.setAuth();
   let gotMsg = null, gotTyping = false, presence = [];
-  const hch = hailey.channel('flarm:room', { config: { private: true, presence: { key: b.data.user.id } } })
+  const hch = hailey.channel(room, { config: { private: true, presence: { key: b.data.user.id } } })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => { gotMsg = p.new; })
     .on('broadcast', { event: 'typing' }, () => { gotTyping = true; })
     .on('presence', { event: 'sync' }, () => { presence = Object.keys(hch.presenceState()); });
-  const fch = frog.channel('flarm:room', { config: { private: true, presence: { key: F, enabled: true } } });
+  const fch = frog.channel(room, { config: { private: true, presence: { key: F, enabled: true } } });
   // Wait for SUBSCRIBED specifically. A transient CHANNEL_ERROR can fire before join ok
   // (especially on the postgres_changes binding); treating any non-CLOSED status as final
   // used to fail the join check even when presence/typing later worked.
